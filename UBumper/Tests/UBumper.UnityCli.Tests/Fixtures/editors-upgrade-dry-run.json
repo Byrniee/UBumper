@@ -1,0 +1,50 @@
+{
+  "success": true,
+  "command": "editors upgrade",
+  "data": [
+    {
+      "current": "2019.4.25f1",
+      "architecture": "x86_64",
+      "target": "2019.4.41f2",
+      "upgradeAvailable": true
+    },
+    {
+      "current": "2019.4.27f1",
+      "architecture": "x86_64",
+      "target": "2019.4.41f2",
+      "upgradeAvailable": true
+    },
+    {
+      "current": "2021.3.27f1",
+      "architecture": "x86_64",
+      "target": "2021.3.45f2",
+      "upgradeAvailable": true
+    },
+    {
+      "current": "2022.3.21f1",
+      "architecture": "x86_64",
+      "target": "2022.3.62f3",
+      "upgradeAvailable": true
+    },
+    {
+      "current": "2022.3.62f2",
+      "architecture": "x86_64",
+      "target": "2022.3.62f3",
+      "upgradeAvailable": true
+    },
+    {
+      "current": "6000.3.27f2",
+      "architecture": "x86_64",
+      "target": "6000.3.30f1",
+      "upgradeAvailable": true
+    },
+    {
+      "current": "6000.7.0f1",
+      "architecture": "x86_64",
+      "target": null,
+      "upgradeAvailable": false
+    }
+  ],
+  "errors": [],
+  "warnings": []
+}

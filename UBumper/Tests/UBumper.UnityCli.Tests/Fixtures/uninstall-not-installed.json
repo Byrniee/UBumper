@@ -1,0 +1,12 @@
+{
+  "success": false,
+  "command": "uninstall",
+  "data": null,
+  "errors": [
+    {
+      "code": "EDITOR_NOT_INSTALLED",
+      "message": "No editor found for version \"1999.1.1f1\"."
+    }
+  ],
+  "warnings": []
+}

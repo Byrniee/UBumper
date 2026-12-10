@@ -1,0 +1,12 @@
+{
+  "success": false,
+  "command": "projects upgrade",
+  "data": null,
+  "errors": [
+    {
+      "code": "NOT_A_PROJECT",
+      "message": "Not a Unity project (ProjectVersion.txt not found at C:\\nonexistent\\proj)."
+    }
+  ],
+  "warnings": []
+}

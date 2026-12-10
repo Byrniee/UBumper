@@ -1,0 +1,53 @@
+{
+  "success": true,
+  "command": "releases",
+  "data": {
+    "items": [
+      {
+        "version": "6000.0.87f1",
+        "architecture": "x86_64",
+        "stream": "LTS",
+        "lts": true,
+        "installed": false,
+        "revisionHash": null
+      },
+      {
+        "version": "6000.7.0f1",
+        "architecture": "x86_64",
+        "stream": "LTS",
+        "lts": true,
+        "installed": true,
+        "revisionHash": null
+      },
+      {
+        "version": "6000.3.30f1",
+        "architecture": "x86_64",
+        "stream": "LTS",
+        "lts": true,
+        "installed": false,
+        "revisionHash": null
+      },
+      {
+        "version": "6000.6.12f1",
+        "architecture": "x86_64",
+        "stream": "SUPPORTED",
+        "lts": false,
+        "installed": false,
+        "revisionHash": null
+      },
+      {
+        "version": "7000.0.0a23",
+        "architecture": "x86_64",
+        "stream": "ALPHA",
+        "lts": false,
+        "installed": false,
+        "revisionHash": null
+      }
+    ],
+    "total": null,
+    "nextPage": 5,
+    "partial": false
+  },
+  "errors": [],
+  "warnings": []
+}

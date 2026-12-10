@@ -1,0 +1,87 @@
+{
+  "success": true,
+  "command": "editors",
+  "data": {
+    "items": [
+      {
+        "version": "6000.7.0f1",
+        "alias": "6.7.0f1",
+        "architecture": "x86_64",
+        "location": "C:\\Program Files\\Unity\\Hub\\Editor\\6000.7.0f1\\Editor\\Unity.exe",
+        "modules": "Windows",
+        "moduleNames": [
+          "Windows"
+        ],
+        "default": false
+      },
+      {
+        "version": "6000.3.27f2",
+        "alias": "6.3.27f2",
+        "architecture": "x86_64",
+        "location": "C:\\Program Files\\Unity\\Hub\\Editor\\6000.3.27f2\\Editor\\Unity.exe",
+        "modules": "Web, Windows",
+        "moduleNames": [
+          "Web",
+          "Windows"
+        ],
+        "default": false
+      },
+      {
+        "version": "2022.3.62f2",
+        "alias": "",
+        "architecture": "x86_64",
+        "location": "C:\\Program Files\\Unity\\Hub\\Editor\\2022.3.62f2\\Editor\\Unity.exe",
+        "modules": "WebGL",
+        "moduleNames": [
+          "WebGL"
+        ],
+        "default": false
+      },
+      {
+        "version": "2022.3.21f1",
+        "alias": "",
+        "architecture": "x86_64",
+        "location": "C:\\Program Files\\Unity\\Hub\\Editor\\2022.3.21f1\\Editor\\Unity.exe",
+        "modules": "WebGL",
+        "moduleNames": [
+          "WebGL"
+        ],
+        "default": false
+      },
+      {
+        "version": "2021.3.27f1",
+        "alias": "",
+        "architecture": "x86_64",
+        "location": "C:\\Program Files\\Unity\\Hub\\Editor\\2021.3.27f1\\Editor\\Unity.exe",
+        "modules": "Windows",
+        "moduleNames": [
+          "Windows"
+        ],
+        "default": false
+      },
+      {
+        "version": "2019.4.27f1",
+        "alias": "",
+        "architecture": "x86_64",
+        "location": "C:\\Program Files\\Unity\\Hub\\Editor\\2019.4.27f1\\Editor\\Unity.exe",
+        "modules": "",
+        "moduleNames": [],
+        "default": false
+      },
+      {
+        "version": "2019.4.25f1",
+        "alias": "",
+        "architecture": "x86_64",
+        "location": "C:\\Program Files\\Unity\\Hub\\Editor\\2019.4.25f1\\Editor\\Unity.exe",
+        "modules": "",
+        "moduleNames": [],
+        "default": false
+      }
+    ],
+    "total": 7,
+    "nextPage": null,
+    "partial": false
+  },
+  "errors": [],
+  "warnings": []
+}

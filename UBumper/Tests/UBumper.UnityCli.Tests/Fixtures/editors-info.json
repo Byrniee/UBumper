@@ -1,0 +1,352 @@
+{
+  "success": true,
+  "command": "editors info",
+  "data": {
+    "version": "6000.3.30f1",
+    "changeset": "2fdaaa454674",
+    "stream": "LTS",
+    "releaseDate": "2026-12-03T10:36:13.752Z",
+    "releaseNotesUrl": "https://storage.googleapis.com/live-platform-resources-prd/templates/assets/6000_3_30f1_ab451b12b6/6000_3_30f1_ab451b12b6.md",
+    "downloadUrl": "https://download.unity3d.com/download_unity/2fdaaa454674/Windows64EditorInstaller/UnitySetup64-6000.3.30f1.exe",
+    "modules": [
+      {
+        "id": "visualstudio",
+        "name": "Microsoft Visual Studio Community 2026",
+        "description": "Downloads and installs Microsoft Visual Studio Community 2022. By installing this you accept the license terms for Visual Studio.",
+        "downloadSize": {
+          "value": 1699733504,
+          "unit": "BYTE"
+        },
+        "installedSize": {
+          "value": 1702887424,
+          "unit": "BYTE"
+        },
+        "required": false,
+        "preSelected": true,
+        "hidden": false
+      },
+      {
+        "id": "visualstudioprofessionalunityworkload",
+        "name": "Unity Game Development for Microsoft Visual Studio Professional 2022",
+        "description": "Unity Game Development for Microsoft Visual Studio Professional 2022. By installing this you accept the license terms for Visual Studio Tools for Unity.",
+        "downloadSize": {
+          "value": 1024000000,
+          "unit": "BYTE"
+        },
+        "installedSize": {
+          "value": 327680000,
+          "unit": "BYTE"
+        },
+        "required": false,
+        "preSelected": false,
+        "hidden": true
+      },
+      {
+        "id": "visualstudioenterpriseunityworkload",
+        "name": "Unity Game Development for Microsoft Visual Studio Enterprise 2019",
+        "description": "Unity Game Development for Microsoft Visual Studio Enterprise 2019. By installing this you accept the license terms for Visual Studio Tools for Unity.",
+        "downloadSize": {
+          "value": 1024000000,
+          "unit": "BYTE"
+        },
+        "installedSize": {
+          "value": 327680000,
+          "unit": "BYTE"
+        },
+        "required": false,
+        "preSelected": false,
+        "hidden": true
+      },
+      {
+        "id": "android",
+        "name": "Android Build Support",
+        "description": "Android Playback Engine",
+        "downloadSize": {
+          "value": 1554454712,
+          "unit": "BYTE"
+        },
+        "installedSize": {
+          "value": 6909460603,
+          "unit": "BYTE"
+        },
+        "required": false,
+        "preSelected": false,
+        "hidden": false
+      },
+      {
+        "id": "ios",
+        "name": "iOS Build Support",
+        "description": "iOS Playback Engine",
+        "downloadSize": {
+          "value": 343823504,
+          "unit": "BYTE"
+        },
+        "installedSize": {
+          "value": 1424083301,
+          "unit": "BYTE"
+        },
+        "required": false,
+        "preSelected": false,
+        "hidden": false
+      },
+      {
+        "id": "appletv",
+        "name": "tvOS Build Support",
+        "description": "tvOS Playback Engine",
+        "downloadSize": {
+          "value": 338327912,
+          "unit": "BYTE"
+        },
+        "installedSize": {
+          "value": 1400129874,
+          "unit": "BYTE"
+        },
+        "required": false,
+        "preSelected": false,
+        "hidden": false
+      },
+      {
+        "id": "visionos",
+        "name": "visionOS Build Support",
+        "description": "visionOS Playback Engine",
+        "downloadSize": {
+          "value": 208443704,
+          "unit": "BYTE"
+        },
+        "installedSize": {
+          "value": 895487544,
+          "unit": "BYTE"
+        },
+        "required": false,
+        "preSelected": false,
+        "hidden": false
+      },
+      {
+        "id": "linux-il2cpp",
+        "name": "Linux Build Support (IL2CPP)",
+        "description": "Linux Playback Engine (IL2CPP Scripting Backend)",
+        "downloadSize": {
+          "value": 58505656,
+          "unit": "BYTE"
+        },
+        "installedSize": {
+          "value": 222709962,
+          "unit": "BYTE"
+        },
+        "required": false,
+        "preSelected": false,
+        "hidden": false
+      },
+      {
+        "id": "linux-mono",
+        "name": "Linux Build Support (Mono)",
+        "description": "Linux Playback Engine (Mono Scripting Backend)",
+        "downloadSize": {
+          "value": 57368288,
+          "unit": "BYTE"
+        },
+        "installedSize": {
+          "value": 209518938,
+          "unit": "BYTE"
+        },
+        "required": false,
+        "preSelected": false,
+        "hidden": false
+      },
+      {
+        "id": "linux-server",
+        "name": "Linux Dedicated Server Build Support",
+        "description": "Linux Server Playback Engine",
+        "downloadSize": {
+          "value": 158655408,
+          "unit": "BYTE"
+        },
+        "installedSize": {
+          "value": 588950538,
+          "unit": "BYTE"
+        },
+        "required": false,
+        "preSelected": false,
+        "hidden": false
+      },
+      {
+        "id": "mac-mono",
+        "name": "Mac Build Support (Mono)",
+        "description": "Mac Playback Engine (Mono Scripting Backend)",
+        "downloadSize": {
+          "value": 517485304,
+          "unit": "BYTE"
+        },
+        "installedSize": {
+          "value": 2268388516,
+          "unit": "BYTE"
+        },
+        "required": false,
+        "preSelected": false,
+        "hidden": false
+      },
+      {
+        "id": "mac-server",
+        "name": "Mac Dedicated Server Build Support",
+        "description": "Mac Server Playback Engine",
+        "downloadSize": {
+          "value": 513676808,
+          "unit": "BYTE"
+        },
+        "installedSize": {
+          "value": 2239271903,
+          "unit": "BYTE"
+        },
+        "required": false,
+        "preSelected": false,
+        "hidden": false
+      },
+      {
+        "id": "universal-windows-platform",
+        "name": "Universal Windows Platform Build Support",
+        "description": "UWP Playback Engine",
+        "downloadSize": {
+          "value": 439745688,
+          "unit": "BYTE"
+        },
+        "installedSize": {
+          "value": 2345655197,
+          "unit": "BYTE"
+        },
+        "required": false,
+        "preSelected": false,
+        "hidden": false
+      },
+      {
+        "id": "webgl",
+        "name": "Web Build Support",
+        "description": "Web Playback Engine",
+        "downloadSize": {
+          "value": 930546904,
+          "unit": "BYTE"
+        },
+        "installedSize": {
+          "value": 4436814474,
+          "unit": "BYTE"
+        },
+        "required": false,
+        "preSelected": false,
+        "hidden": false
+      },
+      {
+        "id": "windows-il2cpp",
+        "name": "Windows Build Support (IL2CPP)",
+        "description": "Windows Playback Engine (IL2CPP Scripting Backend)",
+        "downloadSize": {
+          "value": 252716224,
+          "unit": "BYTE"
+        },
+        "installedSize": {
+          "value": 904532152,
+          "unit": "BYTE"
+        },
+        "required": false,
+        "preSelected": false,
+        "hidden": false
+      },
+      {
+        "id": "windows-server",
+        "name": "Windows Dedicated Server Build Support",
+        "description": "Windows Server Playback Engine",
+        "downloadSize": {
+          "value": 458445416,
+          "unit": "BYTE"
+        },
+        "installedSize": {
+          "value": 1823970472,
+          "unit": "BYTE"
+        },
+        "required": false,
+        "preSelected": false,
+        "hidden": false
+      },
+      {
+        "id": "language-ja",
+        "name": "日本語",
+        "description": "日本語",
+        "downloadSize": {
+          "value": 2936241,
+          "unit": "BYTE"
+        },
+        "installedSize": {
+          "value": 2936241,
+          "unit": "BYTE"
+        },
+        "required": true,
+        "preSelected": false,
+        "hidden": false
+      },
+      {
+        "id": "language-ko",
+        "name": "한국어",
+        "description": "한국어",
+        "downloadSize": {
+          "value": 2777994,
+          "unit": "BYTE"
+        },
+        "installedSize": {
+          "value": 2777994,
+          "unit": "BYTE"
+        },
+        "required": true,
+        "preSelected": false,
+        "hidden": false
+      },
+      {
+        "id": "language-zh-hant",
+        "name": "繁體中文",
+        "description": "繁體中文",
+        "downloadSize": {
+          "value": 2558536,
+          "unit": "BYTE"
+        },
+        "installedSize": {
+          "value": 2558536,
+          "unit": "BYTE"
+        },
+        "required": true,
+        "preSelected": false,
+        "hidden": false
+      },
+      {
+        "id": "language-zh-hans",
+        "name": "简体中文",
+        "description": "简体中文",
+        "downloadSize": {
+          "value": 2560890,
+          "unit": "BYTE"
+        },
+        "installedSize": {
+          "value": 2560890,
+          "unit": "BYTE"
+        },
+        "required": true,
+        "preSelected": false,
+        "hidden": false
+      },
+      {
+        "id": "documentation",
+        "name": "Documentation",
+        "description": "Offline Documentation",
+        "downloadSize": {
+          "value": 486447367,
+          "unit": "BYTE"
+        },
+        "installedSize": {
+          "value": 992352628,
+          "unit": "BYTE"
+        },
+        "required": true,
+        "preSelected": false,
+        "hidden": false
+      }
+    ]
+  },
+  "errors": [],
+  "warnings": []
+}

@@ -1,0 +1,34 @@
+{
+  "success": true,
+  "command": "editors running",
+  "data": {
+    "count": 1,
+    "instances": [
+      {
+        "pid": 12345,
+        "projectPath": "C:\\Users\\dev\\projects\\SampleGame",
+        "projectName": "SampleGame",
+        "unityVersion": "6000.3.27f2",
+        "editorVersion": "6000.3.27f2",
+        "hasPipeline": false,
+        "reachable": false
+      }
+    ],
+    "items": [
+      {
+        "pid": 12345,
+        "projectPath": "C:\\Users\\dev\\projects\\SampleGame",
+        "projectName": "SampleGame",
+        "unityVersion": "6000.3.27f2",
+        "editorVersion": "6000.3.27f2",
+        "hasPipeline": false,
+        "reachable": false
+      }
+    ],
+    "total": 1,
+    "nextPage": null,
+    "partial": false
+  },
+  "errors": [],
+  "warnings": []
+}

@@ -1,0 +1,12 @@
+{
+  "success": false,
+  "command": "editors info",
+  "data": null,
+  "errors": [
+    {
+      "code": "RELEASE_NOT_FOUND",
+      "message": "No release found for version 9999.9.9f9."
+    }
+  ],
+  "warnings": []
+}

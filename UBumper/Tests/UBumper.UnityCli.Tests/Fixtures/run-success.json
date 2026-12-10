@@ -1,0 +1,9 @@
+{
+  "success": true,
+  "command": "run",
+  "data": {
+    "projectPath": "C:\\Users\\dev\\projects\\SampleGame"
+  },
+  "errors": [],
+  "warnings": []
+}

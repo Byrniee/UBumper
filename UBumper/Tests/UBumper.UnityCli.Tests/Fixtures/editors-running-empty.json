@@ -1,0 +1,14 @@
+{
+  "success": true,
+  "command": "editors running",
+  "data": {
+    "count": 0,
+    "instances": [],
+    "items": [],
+    "total": 0,
+    "nextPage": null,
+    "partial": false
+  },
+  "errors": [],
+  "warnings": []
+}

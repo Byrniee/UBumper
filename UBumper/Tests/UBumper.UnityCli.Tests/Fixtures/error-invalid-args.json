@@ -1,0 +1,12 @@
+{
+  "success": false,
+  "command": "editors",
+  "data": null,
+  "errors": [
+    {
+      "code": "INVALID_COMMAND_ARGS",
+      "message": "error: unknown option '--bogus-flag'"
+    }
+  ],
+  "warnings": []
+}

@@ -1,0 +1,12 @@
+{
+  "success": false,
+  "command": "open",
+  "data": null,
+  "errors": [
+    {
+      "code": "OPEN_WAIT_UNSUPPORTED_ON_WINDOWS",
+      "message": "The --wait option isn't supported on Windows yet."
+    }
+  ],
+  "warnings": []
+}
