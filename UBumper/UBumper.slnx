@@ -1,0 +1,21 @@
+<Solution>
+  <Folder Name="/Core/">
+    <Project Path="Core/UBumper.Abstractions/UBumper.Abstractions.csproj" />
+    <Project Path="Core/UBumper.Application/UBumper.Application.csproj" />
+    <Project Path="Core/UBumper.Domain/UBumper.Domain.csproj" />
+  </Folder>
+  <Folder Name="/Infrastructure/">
+    <Project Path="Infrastructure/UBumper.Persistence/UBumper.Persistence.csproj" />
+    <Project Path="Infrastructure/UBumper.Platform/UBumper.Platform.csproj" />
+    <Project Path="Infrastructure/UBumper.UnityCli/UBumper.UnityCli.csproj" />
+  </Folder>
+  <Folder Name="/Presentation/">
+    <Project Path="Presentation/UBumper.Desktop/UBumper.Desktop.csproj" />
+  </Folder>
+  <Folder Name="/Tests/">
+    <Project Path="Tests/UBumper.Application.Tests/UBumper.Application.Tests.csproj" />
+    <Project Path="Tests/UBumper.Domain.Tests/UBumper.Domain.Tests.csproj" />
+    <Project Path="Tests/UBumper.Persistence.Tests/UBumper.Persistence.Tests.csproj" />
+    <Project Path="Tests/UBumper.UnityCli.Tests/UBumper.UnityCli.Tests.csproj" />
+  </Folder>
+</Solution>

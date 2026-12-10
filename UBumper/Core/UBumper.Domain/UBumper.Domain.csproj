@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>UBumper.Domain</RootNamespace>
+  </PropertyGroup>
+
+</Project>

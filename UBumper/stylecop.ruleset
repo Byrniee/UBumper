@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RuleSet Name="U-Bumper rules" Description="StyleCop rules for U-Bumper." ToolsVersion="17.0">
+  <Rules AnalyzerId="StyleCop.Analyzers" RuleNamespace="StyleCop.Analyzers">
+    <!-- Fields use an underscore prefix instead of this. -->
+    <Rule Id="SA1101" Action="None" />
+    <Rule Id="SA1309" Action="None" />
+    <!-- Usings go above the file-scoped namespace. -->
+    <Rule Id="SA1200" Action="None" />
+    <!-- No file headers; the licence is at the repository root. -->
+    <Rule Id="SA1633" Action="None" />
+    <!-- Trailing commas are optional. -->
+    <Rule Id="SA1413" Action="None" />
+  </Rules>
+</RuleSet>

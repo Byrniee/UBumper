@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>UBumper.Desktop</RootNamespace>
+    <AssemblyName>UBumper</AssemblyName>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <AvaloniaResource Include="Assets\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../Core/UBumper.Domain/UBumper.Domain.csproj" />
+    <ProjectReference Include="../../Core/UBumper.Abstractions/UBumper.Abstractions.csproj" />
+    <ProjectReference Include="../../Core/UBumper.Application/UBumper.Application.csproj" />
+    <ProjectReference Include="../../Infrastructure/UBumper.UnityCli/UBumper.UnityCli.csproj" />
+    <ProjectReference Include="../../Infrastructure/UBumper.Persistence/UBumper.Persistence.csproj" />
+    <ProjectReference Include="../../Infrastructure/UBumper.Platform/UBumper.Platform.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="Avalonia.Themes.Fluent" />
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+  </ItemGroup>
+
+</Project>
