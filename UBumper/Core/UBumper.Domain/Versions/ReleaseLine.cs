@@ -11,6 +11,32 @@ namespace UBumper.Domain.Versions;
 public readonly record struct ReleaseLine(int Major, int Minor) : IComparable<ReleaseLine>
 {
     /// <summary>
+    /// Tries to parse a release line written as <c>Major.Minor</c>, such as <c>6000.3</c>.
+    /// </summary>
+    /// <param name="text">The text to parse. Surrounding white space is ignored.</param>
+    /// <param name="line">The parsed line, or the default when parsing fails.</param>
+    /// <returns><see langword="true"/> when <paramref name="text"/> was parsed.</returns>
+    public static bool TryParse(string? text, out ReleaseLine line)
+    {
+        line = default;
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return false;
+        }
+
+        string[] parts = text.Trim().Split('.');
+        if (parts.Length != 2
+            || !int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out int major)
+            || !int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out int minor))
+        {
+            return false;
+        }
+
+        line = new ReleaseLine(major, minor);
+        return true;
+    }
+
+    /// <summary>
     /// Compares this line with another by major, then minor version.
     /// </summary>
     /// <param name="other">The line to compare with.</param>

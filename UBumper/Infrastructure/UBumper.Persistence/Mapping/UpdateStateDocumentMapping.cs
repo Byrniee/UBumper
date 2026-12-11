@@ -1,0 +1,48 @@
+using UBumper.Domain.Updates;
+using UBumper.Domain.Versions;
+using UBumper.Persistence.Json;
+
+namespace UBumper.Persistence.Mapping;
+
+/// <summary>
+/// Maps <see cref="UpdateStateDocument"/> to <see cref="UpdateState"/>.
+/// </summary>
+internal static class UpdateStateDocumentMapping
+{
+    /// <summary>
+    /// Maps stored state. Versions, snoozes and lines that cannot be parsed are dropped.
+    /// </summary>
+    /// <param name="document">The stored state.</param>
+    /// <returns>The state.</returns>
+    public static UpdateState MapToUpdateState(this UpdateStateDocument document)
+    {
+        List<EditorVersion> skipped = [];
+        foreach (string text in document.SkippedVersions ?? [])
+        {
+            if (EditorVersion.TryParse(text, out EditorVersion? version))
+            {
+                skipped.Add(version);
+            }
+        }
+
+        Dictionary<EditorVersion, DateTimeOffset> snoozes = [];
+        foreach (SnoozeDocument snooze in document.Snoozes ?? [])
+        {
+            if (snooze is not null && EditorVersion.TryParse(snooze.Version, out EditorVersion? version) && snooze.Until is DateTimeOffset until)
+            {
+                snoozes[version] = until;
+            }
+        }
+
+        List<ReleaseLine> notified = [];
+        foreach (string text in document.NotifiedMinorReleases ?? [])
+        {
+            if (ReleaseLine.TryParse(text, out ReleaseLine line))
+            {
+                notified.Add(line);
+            }
+        }
+
+        return new UpdateState(skipped, snoozes, notified);
+    }
+}

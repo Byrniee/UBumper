@@ -17,8 +17,6 @@
     <IsPackable>false</IsPackable>
     <!-- Test classes and methods are public for xUnit; their names document them. -->
     <NoWarn>$(NoWarn);CS1591;SA1600</NoWarn>
-    <!-- TODO: remove once every test project has tests (M2/M3); exit code 8 means "zero tests ran". -->
-    <TestingPlatformCommandLineArguments>$(TestingPlatformCommandLineArguments) --ignore-exit-code 8</TestingPlatformCommandLineArguments>
   </PropertyGroup>
 
   <ItemGroup>

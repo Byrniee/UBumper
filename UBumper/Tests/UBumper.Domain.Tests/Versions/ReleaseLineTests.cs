@@ -19,4 +19,34 @@ public sealed class ReleaseLineTests
         Assert.True(newer.CompareTo(older) > 0);
         Assert.Equal(0, older.CompareTo(new ReleaseLine(olderMajor, olderMinor)));
     }
+
+    [Theory]
+    [InlineData("6000.3", 6000, 3)]
+    [InlineData(" 2022.10 ", 2022, 10)]
+    public void TryParse_ReturnsTheLine_WhenTheTextIsMajorDotMinor(string text, int major, int minor)
+    {
+        // Act
+        bool parsed = ReleaseLine.TryParse(text, out ReleaseLine line);
+
+        // Assert
+        Assert.True(parsed);
+        Assert.Equal(new ReleaseLine(major, minor), line);
+        Assert.Equal(text.Trim(), line.ToString());
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("6000")]
+    [InlineData("6000.3.1")]
+    [InlineData("6000.x")]
+    [InlineData("-1.3")]
+    public void TryParse_Fails_WhenTheTextIsNotMajorDotMinor(string? text)
+    {
+        // Act
+        bool parsed = ReleaseLine.TryParse(text, out _);
+
+        // Assert
+        Assert.False(parsed);
+    }
 }
