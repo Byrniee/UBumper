@@ -107,36 +107,55 @@ Points for M5:
 
 ## Spike (b): install progress
 
-No editor was installed or removed. What could be checked without one:
+Settled in M5 with one real install, made with the user's agreement: `unity editors upgrade 6000.3.27f2 --yes
+--format ndjson --no-banner --non-interactive --no-color --no-pager` (CLI 1.3.0, Windows 11, December 2026). It
+installed 6000.3.30f1 beside 6000.3.27f2 with the Web and Windows IL2CPP modules carried over, about 5.4 GB, and
+exited 0 after 314 s: 196 s downloading, 118 s running the three installers. Nothing was uninstalled. No UAC prompt
+was seen from the session; the CLI's elevated install helper may have covered it. Standard error stayed empty. The
+recording is `Tests/UBumper.UnityCli.Tests/Fixtures/editors-upgrade-ndjson.ndjson`.
 
-- `unity editors upgrade <v> --dry-run --format ndjson` prints one `{"type":"row", "editor", "architecture",
-  "target", "status"}` line per editor, then a `{"type":"result", …}` frame. No progress frames, since nothing
-  downloads.
-- `unity install 6000.3.30f1 --dry-run --format ndjson` prints only the result frame:
-  `data: { alreadyInstalled, editor: { version, architecture, downloadSize, checksum }, modules, totalDownloadSize }`.
-  `--json` gives the same `data`. This is enough to show the download size (4.2 GB here) before asking.
-- The CLI's reference (`unity skill show --path references/editors-install.md`) documents **NDJSON progress
-  frames for `unity install` and `unity install-modules`**: each has a `phase` of `download` or `install`, a `pct`
-  that stays at 50 for the whole install phase (the Windows installer reports no progress) and jumps to 100 at
-  the end, a `msg` that can name several items downloading at once, and `parentItemUid` to group modules under
-  their editor. The terminal `result` frame carries an `items` array (`uid`, `name`, `kind`, `status`). Exit 9
-  with `INSTALL_LOCK_BUSY` means the Hub or another CLI holds the install lock.
-- The docs do not say whether `unity editors upgrade` (the command that carries modules over) emits the same
-  progress frames, and `--help` offers no progress option.
+What it showed:
 
-**Not verified:** the exact progress frame fields and whether `editors upgrade` streams them can only be settled
-by a real install. Until then `IEditorInstaller.InstallLatestPatchAsync` runs `editors upgrade <v> --yes` under
-`--json` and reports only the outcome. For progress in M5 there are two options, to decide after one real
-install with `--format ndjson`:
+- **`editors upgrade` streams progress frames**, the same as the docs describe for `unity install`, so U-Bumper keeps
+  `editors upgrade` (it carries the modules over) and does not need to rebuild the module list for `unity install`.
+- One JSON object per line on standard output:
+  - `{"type":"progress","pct":0,"msg":"Starting install...","phase":"download"}`, then about one frame a second
+    (every 5 s near the end) as `pct` climbs to 100. `msg` names what is downloading, several items at once
+    (`Downloading 6000.3.30f1-x86_64, Web Build Support, Windows Build Support (IL2CPP)...`), then
+    `Validating...`.
+  - `{"type":"progress","pct":83,"msg":"Installing 6000.3.30f1-x86_64...","phase":"install"}`, one per item. **`pct`
+    is held at 83, not at 50 as the reference says**: the install phase has no real percentage.
+  - Between two installers, `{"type":"progress","pct":100,"msg":"Queued...","phase":"download"}`.
+  - `{"type":"progress","pct":100,"msg":"Install complete"}` with no `phase`.
+  - `{"type":"result","success":true,"command":"editors upgrade","data":{"completedUids":[...],"items":[{"uid",
+    "name","kind","status"}]},"errors":[],"warnings":[]}`: the envelope, plus `type`.
+- `editors upgrade --dry-run --format ndjson` prints `row` frames and a `result`, no progress.
 
-1. keep `editors upgrade` if it streams progress frames; or
-2. read the installed editor's `moduleNames`, then run `unity install <target> -m <modules…> --yes --format ndjson`,
-   whose progress frames are documented.
+How U-Bumper reads it (`UnityCli/Streaming`): the runner reads standard output line by line; lines that are not a
+JSON object with a `type` are ignored; `progress` frames become `InstallProgress` (download: a percentage;
+install: no percentage, the item's name); a `Queued...` frame after the install phase has begun is dropped so the
+bar does not jump back to "downloading 100%"; the frame with no phase is reported as the end. The `result` frame
+is read like the `--json` envelope (same exit-code rules). A run with no `result` frame is `InvalidOutput`, or the
+exit code's kind when it is non-zero. Cancelling kills the CLI and its children.
 
-Either way the runner will need a streaming mode that reads standard output line by line.
+### Module licences (`--accept-eula`)
 
-Also open for M5: modules with a licence (Android SDK and others) may need `--accept-eula`, which is the user's
-decision. Under `--non-interactive` the install would fail on them rather than wait.
+- `editors upgrade`, `install`, `install-modules` and `editors module add` all take `--accept-eula`. The reference
+  says a non-interactive run needs it for modules with licence terms, and the CLI binary carries the message key
+  `INSTALL_EULA_REQUIRED_NON_INTERACTIVE`. The release manifest gives such modules `eulaUrl1`, `eulaLabel1` and
+  `eulaMessage` (Visual Studio, the Android SDK and NDK tools, OpenJDK), but neither `unity modules --json` nor a
+  `--dry-run` shows them, so there is no way to know before the install starts.
+- The modules installed here (Web, Windows IL2CPP) have no terms, so the refusal was **not seen in a real run**. Its
+  error code is unknown: U-Bumper treats any error code containing `EULA`, or a message that mentions
+  `--accept-eula`, as `LicenceAcceptanceRequired`.
+- The Update window then shows a licence step with the CLI's message and installs again with `--accept-eula` only
+  when the user chooses **Accept and install**. Nothing passes `--accept-eula` otherwise.
+- `editors upgrade` leaves out the Visual Studio and VS Code modules unless asked (`-m visualstudiocode`), so the
+  most common licensed module is not carried over anyway.
+
+Not checked: whether the refusal comes before or after the download; installs on macOS and Linux (the frames are
+expected to match); and `unity install`, used only for a line with no installed editor, which was not run for real
+(its frames are documented as the same).
 
 ## Other findings
 

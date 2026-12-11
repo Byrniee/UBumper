@@ -15,4 +15,20 @@ internal interface ICliRunner
     /// <param name="cancellationToken">Cancels the run and kills the process.</param>
     /// <returns>The finished process, or <see cref="ErrorKind.CliNotFound"/> or <see cref="ErrorKind.Timeout"/>.</returns>
     Task<OperationResult<CliProcessResult>> RunAsync(IReadOnlyList<string> commandArguments, TimeSpan timeout, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Runs one long <c>unity</c> command with NDJSON output, passing each line of standard output on as it
+    /// arrives. The streaming flags are added for the caller.
+    /// </summary>
+    /// <param name="commandArguments">The command and its own arguments, such as <c>editors upgrade 6000.3.27f2 --yes</c>.</param>
+    /// <param name="onOutputLine">Called with each line of standard output, on a background thread, one line at a time.</param>
+    /// <param name="timeout">How long to let the process run before killing it.</param>
+    /// <param name="cancellationToken">Cancels the run and kills the process.</param>
+    /// <returns>The finished process (its standard output holds every line), or <see cref="ErrorKind.CliNotFound"/> or <see cref="ErrorKind.Timeout"/>.</returns>
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>
+    Task<OperationResult<CliProcessResult>> RunStreamingAsync(
+        IReadOnlyList<string> commandArguments,
+        Action<string> onOutputLine,
+        TimeSpan timeout,
+        CancellationToken cancellationToken);
 }

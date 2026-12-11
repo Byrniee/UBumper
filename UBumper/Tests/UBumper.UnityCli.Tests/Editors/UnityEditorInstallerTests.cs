@@ -1,3 +1,4 @@
+using UBumper.Domain.Editors;
 using UBumper.Domain.Results;
 using UBumper.Domain.Versions;
 using UBumper.UnityCli.Editors;
@@ -8,22 +9,143 @@ namespace UBumper.UnityCli.Tests.Editors;
 public sealed class UnityEditorInstallerTests
 {
     private const string EmptySuccess = """{ "success": true, "command": "x", "data": {}, "errors": [], "warnings": [] }""";
+    private const string ResultSuccess = """{"type":"result","success":true,"command":"editors upgrade","data":{},"errors":[],"warnings":[]}""";
 
     [Fact]
-    public async Task InstallLatestPatchAsync_RunsEditorsUpgradeWithoutReplace_WhenCalled()
+    public async Task InstallLatestPatchAsync_StreamsEditorsUpgradeWithoutReplaceOrEula_WhenLicencesAreNotAccepted()
     {
         // Arrange
-        FakeCli cli = new(0, EmptySuccess);
+        FakeCli cli = new(0, ResultSuccess);
         UnityEditorInstaller installer = new(cli.Client);
 
         // Act
-        OperationResult result = await installer.InstallLatestPatchAsync(EditorVersion.Parse("6000.3.27f2"), TestContext.Current.CancellationToken);
+        OperationResult result = await installer.InstallLatestPatchAsync(EditorVersion.Parse("6000.3.27f2"), false, null, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(result.IsSuccess);
+        Assert.True(cli.IsStreaming);
         Assert.Equal(["editors", "upgrade", "6000.3.27f2", "--yes"], cli.Arguments);
         Assert.DoesNotContain("--replace", cli.Arguments!);
         Assert.True(cli.Timeout >= TimeSpan.FromHours(1));
+    }
+
+    [Fact]
+    public async Task InstallLatestPatchAsync_PassesAcceptEula_WhenTheUserAcceptedTheLicences()
+    {
+        // Arrange
+        FakeCli cli = new(0, ResultSuccess);
+        UnityEditorInstaller installer = new(cli.Client);
+
+        // Act
+        await installer.InstallLatestPatchAsync(EditorVersion.Parse("6000.3.27f2"), true, null, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(["editors", "upgrade", "6000.3.27f2", "--yes", "--accept-eula"], cli.Arguments);
+    }
+
+    [Fact]
+    public async Task InstallAsync_StreamsInstallOfTheVersion_WhenCalled()
+    {
+        // Arrange
+        FakeCli cli = new(0, ResultSuccess);
+        UnityEditorInstaller installer = new(cli.Client);
+
+        // Act
+        OperationResult result = await installer.InstallAsync(EditorVersion.Parse("6000.3.30f1"), false, null, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.True(result.IsSuccess);
+        Assert.Equal(["install", "6000.3.30f1", "--yes"], cli.Arguments);
+    }
+
+    [Fact]
+    public async Task InstallLatestPatchAsync_ReportsDownloadThenInstallProgress_WhenReplayingTheRecordedInstall()
+    {
+        // Arrange
+        FakeCli cli = FakeCli.FromFixture("editors-upgrade-ndjson.ndjson");
+        UnityEditorInstaller installer = new(cli.Client);
+        RecordingProgress progress = new();
+
+        // Act
+        OperationResult result = await installer.InstallLatestPatchAsync(EditorVersion.Parse("6000.3.27f2"), false, progress, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.True(result.IsSuccess);
+        List<InstallProgress> reports = progress.Reports;
+        Assert.Equal(new InstallProgress(InstallPhase.Downloading, 0, "Starting install..."), reports[0]);
+        int firstInstall = reports.FindIndex(report => report.Phase == InstallPhase.Installing);
+        Assert.True(firstInstall > 0);
+        Assert.All(reports.Take(firstInstall), report => Assert.Equal(InstallPhase.Downloading, report.Phase));
+        Assert.All(reports.Skip(firstInstall), report => Assert.Equal(InstallPhase.Installing, report.Phase));
+        Assert.Equal(
+            ["Installing 6000.3.30f1-x86_64...", "Installing Web Build Support...", "Installing Windows Build Support (IL2CPP)..."],
+            reports.Skip(firstInstall).Where(report => report.Percent is null).Select(report => report.Message));
+        Assert.Equal(new InstallProgress(InstallPhase.Installing, 100, "Install complete"), reports[^1]);
+        Assert.Equal(100, reports.Take(firstInstall).Max(report => report.Percent));
+    }
+
+    [Fact]
+    public async Task InstallLatestPatchAsync_ReturnsLicenceAcceptanceRequired_WhenTheResultFrameNamesAnEula()
+    {
+        // Arrange (not recorded: the shape of the CLI's EULA refusal is assumed from its message key)
+        const string Refusal = """{"type":"result","success":false,"command":"editors upgrade","data":null,"errors":[{"code":"INSTALL_EULA_REQUIRED","message":"Android SDK & NDK Tools has a licence. Re-run with --accept-eula to accept it."}],"warnings":[]}""";
+        FakeCli cli = new(2, Refusal);
+        UnityEditorInstaller installer = new(cli.Client);
+
+        // Act
+        OperationResult result = await installer.InstallLatestPatchAsync(EditorVersion.Parse("6000.3.27f2"), false, null, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.False(result.IsSuccess);
+        Assert.Equal(ErrorKind.LicenceAcceptanceRequired, result.Error.Kind);
+        Assert.Contains("--accept-eula", result.Error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task InstallLatestPatchAsync_ReturnsBusy_WhenTheInstallLockIsHeld()
+    {
+        // Arrange
+        const string Busy = """{"type":"result","success":false,"command":"editors upgrade","data":null,"errors":[{"code":"INSTALL_LOCK_BUSY","message":"Another install is in progress."}],"warnings":[]}""";
+        FakeCli cli = new(9, Busy);
+        UnityEditorInstaller installer = new(cli.Client);
+
+        // Act
+        OperationResult result = await installer.InstallLatestPatchAsync(EditorVersion.Parse("6000.3.27f2"), false, null, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.False(result.IsSuccess);
+        Assert.Equal(ErrorKind.Busy, result.Error.Kind);
+    }
+
+    [Fact]
+    public async Task InstallLatestPatchAsync_ReturnsInvalidOutput_WhenNoResultFrameArrives()
+    {
+        // Arrange
+        FakeCli cli = new(0, """{"type":"progress","pct":10,"msg":"Downloading","phase":"download"}""");
+        UnityEditorInstaller installer = new(cli.Client);
+
+        // Act
+        OperationResult result = await installer.InstallLatestPatchAsync(EditorVersion.Parse("6000.3.27f2"), false, null, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.False(result.IsSuccess);
+        Assert.Equal(ErrorKind.InvalidOutput, result.Error.Kind);
+    }
+
+    [Fact]
+    public async Task InstallLatestPatchAsync_ReturnsTheExitCodesKind_WhenTheCliDiesWithoutAResult()
+    {
+        // Arrange
+        FakeCli cli = new(6, string.Empty, "installer crashed");
+        UnityEditorInstaller installer = new(cli.Client);
+
+        // Act
+        OperationResult result = await installer.InstallLatestPatchAsync(EditorVersion.Parse("6000.3.27f2"), false, null, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.False(result.IsSuccess);
+        Assert.Equal(ErrorKind.Failed, result.Error.Kind);
+        Assert.Contains("installer crashed", result.Error.Message, StringComparison.Ordinal);
     }
 
     [Fact]

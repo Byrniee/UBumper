@@ -56,4 +56,20 @@ public sealed class CliArgumentsTests
         // Assert
         Assert.Equal(CliArguments.GlobalFlags, arguments);
     }
+
+    [Fact]
+    public void Build_UsesNdjsonInsteadOfJson_WhenGivenTheStreamingFlags()
+    {
+        // Arrange
+        string[] command = ["editors", "upgrade", "6000.3.27f2", "--yes"];
+
+        // Act
+        IReadOnlyList<string> arguments = CliArguments.Build(command, CliArguments.StreamingFlags);
+
+        // Assert
+        Assert.Equal(
+            ["editors", "upgrade", "6000.3.27f2", "--yes", "--format", "ndjson", "--no-banner", "--non-interactive", "--no-color", "--no-pager"],
+            arguments);
+        Assert.DoesNotContain("--json", arguments);
+    }
 }

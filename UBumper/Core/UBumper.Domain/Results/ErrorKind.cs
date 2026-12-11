@@ -44,4 +44,15 @@ public enum ErrorKind
     /// A required service could not be reached over the network.
     /// </summary>
     NetworkUnavailable = 7,
+
+    /// <summary>
+    /// A module to install has licence terms that the user has not accepted. Retrying with the terms accepted
+    /// can succeed, but only once the user has accepted them.
+    /// </summary>
+    LicenceAcceptanceRequired = 8,
+
+    /// <summary>
+    /// The user cancelled the operation.
+    /// </summary>
+    Cancelled = 9,
 }

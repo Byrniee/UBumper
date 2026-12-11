@@ -9,7 +9,7 @@ Unity patch releases are full editor downloads, they aren't announced clearly, a
 - lets you pick which projects to move, either **Quick** (rewrites `ProjectVersion.txt`) or **Full** (opens the editor headless so it upgrades the project, then closes);
 - has **Remind me later** and **Skip this version**.
 
-> **Status:** early development. The tray icon checks for updates in the background and shows a popup for each one, with Remind me later, Skip this version and Release notes. **Update** does not install anything yet: the install-and-move flow is the next step, and the settings window comes after it.
+> **Status:** early development. The tray icon checks for updates in the background and shows a popup for each one; **Update** installs the patch and moves the projects you choose. The settings window and start at login come next, then packaging.
 
 ## The tray icon
 
@@ -25,6 +25,18 @@ The icon gets an orange dot while updates are waiting.
 Each update gets a small popup next to the tray: bottom-right on Windows and Linux (or the corner nearest the task bar or panel if it is elsewhere), top-right on macOS. It names the new version, its release line, the projects behind it and its release date, with **Update**, **Remind me later ▾** (1 hour, tonight, tomorrow), **Skip this version** and **Release notes** (Unity's "What's new" page). A new minor release gets a shorter popup with **Release notes** and **OK**, once. Only one popup is on screen at a time; the rest wait their turn. Closing a popup with ✕ hides it until the next check.
 
 Only one copy of U-Bumper runs at a time: a second launch exits straight away (it holds `ubumper.lock` in the app-data folder).
+
+## The Update window
+
+**Update** in a popup opens the Update window. Only one is open at a time: choosing **Update** for another line while one is open brings the open window to the front. It has four steps:
+
+1. **Install.** Installs the new patch beside your current editors, carrying the modules of the newest installed editor of the line over (`unity editors upgrade`). The bar shows the download percentage; the installers that follow report no progress, so it then shows which item is installing. Windows may ask for permission to install. **Cancel** stops the install. This step is skipped when the patch is installed already.
+   - Some modules (Android SDK and NDK, OpenJDK, Visual Studio) ask you to accept their licence terms. U-Bumper never accepts them for you: if the CLI refuses to go on without them, the window shows what it said and installs with the terms accepted only when you choose **Accept and install**.
+2. **Projects.** A checklist of the projects behind the new patch, all ticked, each with **Quick** or **Full** (your default upgrade mode to start with). A project open in Unity is shown but cannot be ticked. When a ticked project is set to Full, a note says that Unity's script updater may rewrite obsolete APIs in your scripts, and that committing first is wise.
+3. **Upgrading.** The projects are moved one at a time, each with its status. A project that is open in Unity by then is skipped; one failure does not stop the rest. **Cancel** stops after the current project: a move that has started is always finished.
+4. **Summary.** What was updated, skipped and failed (with the reasons), and whether each old editor was removed or, if not, why. **Done** closes the window and runs a new check so the tray catches up.
+
+An old editor is removed only when **Remove the old editor once no project uses it** is on, and only when nothing needs it any more: never the new version, never the Unity CLI's default editor, never a version a running editor uses, and never a version any registered project still records in its own `ProjectVersion.txt` (Unity Hub's own list can be out of date after a Quick move). A project whose folder cannot be read counts with the version Unity Hub lists, so the editor is kept. If any of this cannot be checked, the editor is kept.
 
 ## How updates are worked out
 
@@ -67,12 +79,14 @@ U-Bumper looks for `unity` on the `PATH` first, then in the usual install locati
 | check the CLI is installed and recent enough | `unity --version` |
 | list installed editors and registered projects | `unity editors --installed`, `unity projects --all --long` |
 | get a release's changeset | `unity editors info <version>` |
-| install a patch (modules carried over, old editor kept) | `unity editors upgrade <installed version> --yes` |
+| install a patch (modules carried over, old editor kept) | `unity editors upgrade <installed version> --yes --format ndjson`, with `--accept-eula` only after you accept the licence terms |
+| install a patch of a line with no editor installed | `unity install <version> --yes --format ndjson` |
+| see which projects are open | `unity editors running` |
 | remove an editor no project uses | `unity uninstall <version> --yes` |
 | move a project, **Full** | `unity run <project> --editor-version <version>` (batch mode; returns when the editor quits) |
 | move a project, **Quick** | no command: U-Bumper rewrites `ProjectSettings/ProjectVersion.txt` itself |
 
-Every command runs with `--json --no-banner --non-interactive --no-color --no-pager` and with standard input closed, so it can never wait on a prompt. Why these commands were chosen, and how the CLI behaves on each platform, is in [docs/cli-notes.md](docs/cli-notes.md).
+Every command runs with `--json --no-banner --non-interactive --no-color --no-pager` (installs use `--format ndjson` instead of `--json`, so their progress can be read line by line) and with standard input closed, so it can never wait on a prompt. Why these commands were chosen, and how the CLI behaves on each platform, is in [docs/cli-notes.md](docs/cli-notes.md).
 
 ## Building
 

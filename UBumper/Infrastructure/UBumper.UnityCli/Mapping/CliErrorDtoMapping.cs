@@ -22,11 +22,20 @@ internal static class CliErrorDtoMapping
         string message = string.IsNullOrWhiteSpace(error?.Message)
             ? $"unity {command} failed with exit code {exitCode}."
             : error.Message;
-        return new OperationError(MapToErrorKind(exitCode, error?.Code), message, error?.Code);
+        return new OperationError(MapToErrorKind(exitCode, error?.Code, error?.Message), message, error?.Code);
     }
 
-    private static ErrorKind MapToErrorKind(int exitCode, string? code)
+    private static ErrorKind MapToErrorKind(int exitCode, string? code, string? message)
     {
+        // A module licence that a non-interactive run may not accept on its own. The CLI's message key is
+        // INSTALL_EULA_REQUIRED_NON_INTERACTIVE; the error code it surfaces under was not seen in a real run, so
+        // any EULA code, or a message that points at --accept-eula, counts.
+        if ((code is not null && code.Contains("EULA", StringComparison.OrdinalIgnoreCase))
+            || (message is not null && message.Contains("--accept-eula", StringComparison.OrdinalIgnoreCase)))
+        {
+            return ErrorKind.LicenceAcceptanceRequired;
+        }
+
         return exitCode switch
         {
             CliExitCode.BadArguments => ErrorKind.InvalidRequest,

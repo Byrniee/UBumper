@@ -26,6 +26,22 @@ internal sealed class FakeCli
                 Timeout = timeout;
             })
             .ReturnsAsync(result);
+        Runner
+            .Setup(runner => runner.RunStreamingAsync(It.IsAny<IReadOnlyList<string>>(), It.IsAny<Action<string>>(), It.IsAny<TimeSpan>(), It.IsAny<CancellationToken>()))
+            .Callback<IReadOnlyList<string>, Action<string>, TimeSpan, CancellationToken>((arguments, onOutputLine, timeout, _) =>
+            {
+                Arguments = arguments;
+                Timeout = timeout;
+                IsStreaming = true;
+                if (result.IsSuccess)
+                {
+                    foreach (string line in result.Value.StandardOutput.Split('\n'))
+                    {
+                        onOutputLine(line.TrimEnd('\r'));
+                    }
+                }
+            })
+            .ReturnsAsync(result);
         Client = new UnityCliClient(Runner.Object, NullLogger<UnityCliClient>.Instance);
     }
 
@@ -36,6 +52,8 @@ internal sealed class FakeCli
     public IReadOnlyList<string>? Arguments { get; private set; }
 
     public TimeSpan? Timeout { get; private set; }
+
+    public bool IsStreaming { get; private set; }
 
     public static FakeCli FromFixture(string name, int exitCode = 0)
     {

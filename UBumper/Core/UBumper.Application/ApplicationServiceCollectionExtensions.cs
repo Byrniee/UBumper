@@ -2,16 +2,24 @@ using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using UBumper.Abstractions.Cli.CheckCliAvailable;
+using UBumper.Abstractions.Editors.InstallPatch;
+using UBumper.Abstractions.Editors.RemoveUnusedEditor;
 using UBumper.Abstractions.Handlers;
 using UBumper.Abstractions.Preferences.GetPreferences;
 using UBumper.Abstractions.Preferences.UpdatePreferences;
+using UBumper.Abstractions.Projects.FindOpenProjects;
+using UBumper.Abstractions.Projects.UpgradeProjects;
 using UBumper.Abstractions.Updates.CheckForUpdates;
 using UBumper.Abstractions.Updates.MarkMinorReleaseNotified;
 using UBumper.Abstractions.Updates.SkipVersion;
 using UBumper.Abstractions.Updates.SnoozeUpdate;
 using UBumper.Application.Cli.CheckCliAvailable;
+using UBumper.Application.Editors.InstallPatch;
+using UBumper.Application.Editors.RemoveUnusedEditor;
 using UBumper.Application.Preferences.GetPreferences;
 using UBumper.Application.Preferences.UpdatePreferences;
+using UBumper.Application.Projects.FindOpenProjects;
+using UBumper.Application.Projects.UpgradeProjects;
 using UBumper.Application.Releases;
 using UBumper.Application.Updates.CheckForUpdates;
 using UBumper.Application.Updates.MarkMinorReleaseNotified;
@@ -47,6 +55,10 @@ public static class ApplicationServiceCollectionExtensions
         services.AddTransient<IRequestHandler<CheckCliAvailableRequest, CheckCliAvailableResponse>, CheckCliAvailableHandler>();
         services.AddTransient<IRequestHandler<GetPreferencesRequest, GetPreferencesResponse>, GetPreferencesHandler>();
         services.AddTransient<IRequestHandler<UpdatePreferencesRequest, UpdatePreferencesResponse>, UpdatePreferencesHandler>();
+        services.AddTransient<IRequestHandler<InstallPatchRequest, InstallPatchResponse>, InstallPatchHandler>();
+        services.AddTransient<IRequestHandler<FindOpenProjectsRequest, FindOpenProjectsResponse>, FindOpenProjectsHandler>();
+        services.AddTransient<IRequestHandler<UpgradeProjectsRequest, UpgradeProjectsResponse>, UpgradeProjectsHandler>();
+        services.AddTransient<IRequestHandler<RemoveUnusedEditorRequest, RemoveUnusedEditorResponse>, RemoveUnusedEditorHandler>();
 
         return services;
     }

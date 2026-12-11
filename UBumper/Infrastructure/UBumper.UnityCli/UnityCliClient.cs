@@ -1,10 +1,12 @@
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 using Microsoft.Extensions.Logging;
+using UBumper.Domain.Editors;
 using UBumper.Domain.Results;
 using UBumper.UnityCli.Json;
 using UBumper.UnityCli.Mapping;
 using UBumper.UnityCli.Process;
+using UBumper.UnityCli.Streaming;
 
 namespace UBumper.UnityCli;
 
@@ -73,9 +75,75 @@ internal sealed class UnityCliClient
         return envelope.IsSuccess ? OperationResult.Success() : OperationResult.Failure(envelope.Error);
     }
 
+    /// <summary>
+    /// Runs a long command with NDJSON output, reporting its progress frames as they arrive and reading its final
+    /// <c>result</c> frame as the outcome.
+    /// </summary>
+    /// <param name="commandArguments">The command and its own arguments.</param>
+    /// <param name="progress">Receives the progress frames, if given.</param>
+    /// <param name="timeout">How long the command may run.</param>
+    /// <param name="cancellationToken">Cancels the command and stops the CLI.</param>
+    /// <returns>Success, or the failure.</returns>
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>
+    public async Task<OperationResult> ExecuteStreamingAsync(
+        IReadOnlyList<string> commandArguments,
+        IProgress<InstallProgress>? progress,
+        TimeSpan timeout,
+        CancellationToken cancellationToken)
+    {
+        NdjsonFrameDto? result = null;
+        InstallProgressReader reader = new();
+        void OnLine(string line)
+        {
+            if (!NdjsonLineParser.TryParse(line, out NdjsonFrameDto? frame))
+            {
+                return;
+            }
+
+            if (frame.Type == NdjsonFrameDto.ProgressType)
+            {
+                if (reader.Read(frame) is InstallProgress report)
+                {
+                    progress?.Report(report);
+                }
+            }
+            else if (frame.Type == NdjsonFrameDto.ResultType)
+            {
+                result = frame;
+            }
+        }
+
+        OperationResult<CliProcessResult> run = await _runner.RunStreamingAsync(commandArguments, OnLine, timeout, cancellationToken).ConfigureAwait(false);
+        if (!run.IsSuccess)
+        {
+            return OperationResult.Failure(run.Error);
+        }
+
+        string command = Describe(commandArguments);
+
+        // Read through Volatile so the compiler sees the value the callback set.
+        NdjsonFrameDto? resultFrame = Volatile.Read(ref result);
+        OperationError? error = resultFrame is null
+            ? ReadMissingEnvelope(run.Value, command)
+            : ReadEnvelope(resultFrame.Success, resultFrame.Errors, run.Value, command);
+        return error is null ? OperationResult.Success() : OperationResult.Failure(error);
+    }
+
     private static string Describe(IReadOnlyList<string> commandArguments)
     {
         return string.Join(' ', commandArguments.TakeWhile(argument => !argument.StartsWith('-')));
+    }
+
+    private static OperationError ReadMissingEnvelope(CliProcessResult process, string command)
+    {
+        // Stdout should always hold a complete envelope, even on failure. Without one, the exit code is all there is.
+        if (process.ExitCode != CliExitCode.Success)
+        {
+            string detail = string.IsNullOrWhiteSpace(process.StandardError) ? $"exit code {process.ExitCode}" : process.StandardError.Trim();
+            return ((CliErrorDto?)null).MapToOperationError(process.ExitCode, command) with { Message = $"unity {command} failed: {detail}" };
+        }
+
+        return new OperationError(ErrorKind.InvalidOutput, $"unity {command} returned output that is not a JSON envelope.");
     }
 
     private async Task<OperationResult<CliEnvelopeDto<TData>>> RunAsync<TData>(
@@ -93,23 +161,21 @@ internal sealed class UnityCliClient
         CliProcessResult process = run.Value;
         string command = Describe(commandArguments);
         CliEnvelopeDto<TData>? envelope = TryParse(process.StandardOutput, typeInfo, command);
-        if (envelope is null)
-        {
-            // Stdout should always hold a complete envelope, even on failure. Without one, the exit code is all there is.
-            if (process.ExitCode != CliExitCode.Success)
-            {
-                string detail = string.IsNullOrWhiteSpace(process.StandardError) ? $"exit code {process.ExitCode}" : process.StandardError.Trim();
-                return OperationResult<CliEnvelopeDto<TData>>.Failure(((CliErrorDto?)null).MapToOperationError(process.ExitCode, command) with { Message = $"unity {command} failed: {detail}" });
-            }
+        OperationError? error = envelope is null
+            ? ReadMissingEnvelope(process, command)
+            : ReadEnvelope(envelope.Success, envelope.Errors, process, command);
+        return error is null
+            ? OperationResult<CliEnvelopeDto<TData>>.Success(envelope!)
+            : OperationResult<CliEnvelopeDto<TData>>.Failure(error);
+    }
 
-            return OperationResult<CliEnvelopeDto<TData>>.Failure(ErrorKind.InvalidOutput, $"unity {command} returned output that is not a JSON envelope.");
-        }
-
-        if (!envelope.Success)
+    private OperationError? ReadEnvelope(bool success, IReadOnlyList<CliErrorDto>? errors, CliProcessResult process, string command)
+    {
+        if (!success)
         {
-            CliErrorDto? error = envelope.Errors is { Count: > 0 } errors ? errors[0] : null;
+            CliErrorDto? error = errors is { Count: > 0 } ? errors[0] : null;
             int exitCode = process.ExitCode == CliExitCode.Success ? CliExitCode.CommandFailed : process.ExitCode;
-            return OperationResult<CliEnvelopeDto<TData>>.Failure(error.MapToOperationError(exitCode, command));
+            return error.MapToOperationError(exitCode, command);
         }
 
         if (process.ExitCode != CliExitCode.Success)
@@ -119,7 +185,7 @@ internal sealed class UnityCliClient
             _logger.LogWarning("unity {Command} reported success but exited with {ExitCode}", command, process.ExitCode);
         }
 
-        return OperationResult<CliEnvelopeDto<TData>>.Success(envelope);
+        return null;
     }
 
     private CliEnvelopeDto<TData>? TryParse<TData>(string standardOutput, JsonTypeInfo<CliEnvelopeDto<TData>> typeInfo, string command)

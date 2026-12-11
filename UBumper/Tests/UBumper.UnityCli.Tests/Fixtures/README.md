@@ -23,5 +23,6 @@ all-zero ids, process id `12345`). Unity version numbers and changesets are kept
 | `projects-upgrade-success.json` | `unity projects upgrade <project> --to 6000.7.0f1 --yes --no-cloud` |
 | `projects-upgrade-not-a-project.json` | `unity projects upgrade C:/nonexistent/proj ...` (exit 11) |
 | `uninstall-not-installed.json` | `unity uninstall 1999.1.1f1 -y` (exit 11) |
+| `editors-upgrade-ndjson.ndjson` | `unity editors upgrade 6000.3.27f2 --yes --format ndjson` (a real install of 6000.3.30f1 with the Web and Windows IL2CPP modules, December 2026; standard output only, one frame per line) |
 | `error-invalid-args.json` | `unity editors --bogus-flag` (exit 2) |
 | `open-wait-unsupported.json` | `unity open ... --wait` on Windows (exit 2) |

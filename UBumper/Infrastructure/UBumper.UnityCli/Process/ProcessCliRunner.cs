@@ -29,57 +29,43 @@ internal sealed class ProcessCliRunner : ICliRunner
     }
 
     /// <inheritdoc />
-    public async Task<OperationResult<CliProcessResult>> RunAsync(IReadOnlyList<string> commandArguments, TimeSpan timeout, CancellationToken cancellationToken)
+    public Task<OperationResult<CliProcessResult>> RunAsync(IReadOnlyList<string> commandArguments, TimeSpan timeout, CancellationToken cancellationToken)
     {
-        cancellationToken.ThrowIfCancellationRequested();
+        return RunCoreAsync(
+            commandArguments,
+            CliArguments.GlobalFlags,
+            reader => reader.ReadToEndAsync(CancellationToken.None),
+            timeout,
+            cancellationToken);
+    }
 
-        string? executable = _locator.Locate();
-        if (executable is null)
+    /// <inheritdoc />
+    public Task<OperationResult<CliProcessResult>> RunStreamingAsync(
+        IReadOnlyList<string> commandArguments,
+        Action<string> onOutputLine,
+        TimeSpan timeout,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(onOutputLine);
+
+        return RunCoreAsync(
+            commandArguments,
+            CliArguments.StreamingFlags,
+            reader => ReadLinesAsync(reader, onOutputLine),
+            timeout,
+            cancellationToken);
+    }
+
+    private static async Task<string> ReadLinesAsync(StreamReader reader, Action<string> onOutputLine)
+    {
+        StringBuilder all = new();
+        while (await reader.ReadLineAsync(CancellationToken.None).ConfigureAwait(false) is string line)
         {
-            return OperationResult<CliProcessResult>.Failure(ErrorKind.CliNotFound, "The Unity CLI (unity) was not found. Install or update Unity Hub, which ships it.");
+            all.AppendLine(line);
+            onOutputLine(line);
         }
 
-        IReadOnlyList<string> arguments = CliArguments.Build(commandArguments);
-        ProcessStartInfo startInfo = CreateStartInfo(executable, arguments);
-
-        using System.Diagnostics.Process process = new() { StartInfo = startInfo };
-        try
-        {
-            process.Start();
-        }
-        catch (Win32Exception exception)
-        {
-            return OperationResult<CliProcessResult>.Failure(ErrorKind.CliNotFound, $"The Unity CLI could not be started from {executable}: {exception.Message}");
-        }
-
-        _logger.LogDebug("Started unity {Arguments} (pid {ProcessId})", string.Join(' ', commandArguments), process.Id);
-
-        // Nothing is ever typed into the CLI: an immediate end of input makes any prompt fail.
-        process.StandardInput.Close();
-
-        Task<string> standardOutput = process.StandardOutput.ReadToEndAsync(CancellationToken.None);
-        Task<string> standardError = process.StandardError.ReadToEndAsync(CancellationToken.None);
-
-        using CancellationTokenSource timeoutSource = new(timeout);
-        using CancellationTokenSource linkedSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutSource.Token);
-        try
-        {
-            await process.WaitForExitAsync(linkedSource.Token).ConfigureAwait(false);
-            await Task.WhenAll(standardOutput, standardError).WaitAsync(linkedSource.Token).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException)
-        {
-            Kill(process);
-            await DrainAsync(standardOutput, standardError).ConfigureAwait(false);
-            cancellationToken.ThrowIfCancellationRequested();
-
-            _logger.LogWarning("unity {Arguments} timed out after {Timeout} and was stopped", string.Join(' ', commandArguments), timeout);
-            return OperationResult<CliProcessResult>.Failure(ErrorKind.Timeout, $"The Unity CLI did not finish within {timeout}.");
-        }
-
-        CliProcessResult result = new(process.ExitCode, await standardOutput.ConfigureAwait(false), await standardError.ConfigureAwait(false));
-        _logger.LogDebug("unity {Arguments} exited with {ExitCode}", string.Join(' ', commandArguments), result.ExitCode);
-        return OperationResult<CliProcessResult>.Success(result);
+        return all.ToString();
     }
 
     private static ProcessStartInfo CreateStartInfo(string executable, IReadOnlyList<string> arguments)
@@ -121,6 +107,64 @@ internal sealed class ProcessCliRunner : ICliRunner
         {
             // The pipes broke when the process was killed.
         }
+    }
+
+    private async Task<OperationResult<CliProcessResult>> RunCoreAsync(
+        IReadOnlyList<string> commandArguments,
+        IReadOnlyList<string> globalFlags,
+        Func<StreamReader, Task<string>> readStandardOutput,
+        TimeSpan timeout,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        string? executable = _locator.Locate();
+        if (executable is null)
+        {
+            return OperationResult<CliProcessResult>.Failure(ErrorKind.CliNotFound, "The Unity CLI (unity) was not found. Install or update Unity Hub, which ships it.");
+        }
+
+        IReadOnlyList<string> arguments = CliArguments.Build(commandArguments, globalFlags);
+        ProcessStartInfo startInfo = CreateStartInfo(executable, arguments);
+
+        using System.Diagnostics.Process process = new() { StartInfo = startInfo };
+        try
+        {
+            process.Start();
+        }
+        catch (Win32Exception exception)
+        {
+            return OperationResult<CliProcessResult>.Failure(ErrorKind.CliNotFound, $"The Unity CLI could not be started from {executable}: {exception.Message}");
+        }
+
+        _logger.LogDebug("Started unity {Arguments} (pid {ProcessId})", string.Join(' ', commandArguments), process.Id);
+
+        // Nothing is ever typed into the CLI: an immediate end of input makes any prompt fail.
+        process.StandardInput.Close();
+
+        Task<string> standardOutput = readStandardOutput(process.StandardOutput);
+        Task<string> standardError = process.StandardError.ReadToEndAsync(CancellationToken.None);
+
+        using CancellationTokenSource timeoutSource = new(timeout);
+        using CancellationTokenSource linkedSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutSource.Token);
+        try
+        {
+            await process.WaitForExitAsync(linkedSource.Token).ConfigureAwait(false);
+            await Task.WhenAll(standardOutput, standardError).WaitAsync(linkedSource.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            Kill(process);
+            await DrainAsync(standardOutput, standardError).ConfigureAwait(false);
+            cancellationToken.ThrowIfCancellationRequested();
+
+            _logger.LogWarning("unity {Arguments} timed out after {Timeout} and was stopped", string.Join(' ', commandArguments), timeout);
+            return OperationResult<CliProcessResult>.Failure(ErrorKind.Timeout, $"The Unity CLI did not finish within {timeout}.");
+        }
+
+        CliProcessResult result = new(process.ExitCode, await standardOutput.ConfigureAwait(false), await standardError.ConfigureAwait(false));
+        _logger.LogDebug("unity {Arguments} exited with {ExitCode}", string.Join(' ', commandArguments), result.ExitCode);
+        return OperationResult<CliProcessResult>.Success(result);
     }
 
     private void Kill(System.Diagnostics.Process process)

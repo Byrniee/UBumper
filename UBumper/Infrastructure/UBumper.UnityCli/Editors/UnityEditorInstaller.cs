@@ -22,13 +22,31 @@ internal sealed class UnityEditorInstaller : IEditorInstaller
     }
 
     /// <inheritdoc />
-    public Task<OperationResult> InstallLatestPatchAsync(EditorVersion installedVersion, CancellationToken cancellationToken)
+    public Task<OperationResult> InstallLatestPatchAsync(
+        EditorVersion installedVersion,
+        bool acceptLicences,
+        IProgress<InstallProgress>? progress,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(installedVersion);
 
         // --replace is deliberately not passed: the old editor is removed separately, and only once no
         // registered project uses it.
-        return _client.ExecuteAsync(["editors", "upgrade", installedVersion.ToString(), "--yes"], CliTimeouts.Install, cancellationToken);
+        List<string> arguments = ["editors", "upgrade", installedVersion.ToString(), "--yes"];
+        return InstallCoreAsync(arguments, acceptLicences, progress, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task<OperationResult> InstallAsync(
+        EditorVersion version,
+        bool acceptLicences,
+        IProgress<InstallProgress>? progress,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(version);
+
+        List<string> arguments = ["install", version.ToString(), "--yes"];
+        return InstallCoreAsync(arguments, acceptLicences, progress, cancellationToken);
     }
 
     /// <inheritdoc />
@@ -37,5 +55,20 @@ internal sealed class UnityEditorInstaller : IEditorInstaller
         ArgumentNullException.ThrowIfNull(version);
 
         return _client.ExecuteAsync(["uninstall", version.ToString(), "--yes"], CliTimeouts.Uninstall, cancellationToken);
+    }
+
+    private Task<OperationResult> InstallCoreAsync(
+        List<string> arguments,
+        bool acceptLicences,
+        IProgress<InstallProgress>? progress,
+        CancellationToken cancellationToken)
+    {
+        // Licence terms are the user's to accept: the flag is only passed once they have.
+        if (acceptLicences)
+        {
+            arguments.Add("--accept-eula");
+        }
+
+        return _client.ExecuteStreamingAsync(arguments, progress, CliTimeouts.Install, cancellationToken);
     }
 }

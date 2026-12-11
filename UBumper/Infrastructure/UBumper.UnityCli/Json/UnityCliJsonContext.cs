@@ -18,6 +18,7 @@ namespace UBumper.UnityCli.Json;
 [JsonSerializable(typeof(CliEnvelopeDto<ItemListDto<RunningEditorDto>>))]
 [JsonSerializable(typeof(CliEnvelopeDto<CliVersionDto>))]
 [JsonSerializable(typeof(CliEnvelopeDto<ReleaseInfoDto>))]
+[JsonSerializable(typeof(NdjsonFrameDto))]
 internal sealed partial class UnityCliJsonContext : JsonSerializerContext
 {
 }
