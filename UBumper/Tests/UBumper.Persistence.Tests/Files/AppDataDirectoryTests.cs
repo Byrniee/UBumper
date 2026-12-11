@@ -12,7 +12,7 @@ public sealed class AppDataDirectoryTests
     public void Resolve_UsesAppDataUBumper_WhenOnWindows()
     {
         // Act
-        string path = AppDataDirectory.Resolve(HostPlatform.Windows, _ => ConfigHome, Home, RoamingAppData);
+        string path = AppDataDirectory.Resolve(HostPlatform.Windows, Environment(ConfigHome), Home, RoamingAppData);
 
         // Assert
         Assert.Equal(Path.Combine(RoamingAppData, "UBumper"), path);
@@ -22,7 +22,7 @@ public sealed class AppDataDirectoryTests
     public void Resolve_UsesLibraryApplicationSupport_WhenOnMacOS()
     {
         // Act
-        string path = AppDataDirectory.Resolve(HostPlatform.MacOS, _ => ConfigHome, Home, RoamingAppData);
+        string path = AppDataDirectory.Resolve(HostPlatform.MacOS, Environment(ConfigHome), Home, RoamingAppData);
 
         // Assert
         Assert.Equal(Path.Combine(Home, "Library", "Application Support", "UBumper"), path);
@@ -51,8 +51,42 @@ public sealed class AppDataDirectoryTests
         Assert.Equal(Path.Combine(Home, ".config", "ubumper"), path);
     }
 
-    private static Func<string, string?> Environment(string? configHome)
+    [Theory]
+    [InlineData(nameof(HostPlatform.Windows))]
+    [InlineData(nameof(HostPlatform.MacOS))]
+    [InlineData(nameof(HostPlatform.Linux))]
+    public void Resolve_UsesOverride_WhenUBumperDataDirIsAFullPath(string platformName)
     {
-        return name => name == "XDG_CONFIG_HOME" ? configHome : null;
+        // Arrange
+        HostPlatform platform = Enum.Parse<HostPlatform>(platformName);
+        string overridePath = Path.Combine(Path.GetTempPath(), "ubumper-manual-test");
+
+        // Act
+        string path = AppDataDirectory.Resolve(platform, Environment(ConfigHome, overridePath), Home, RoamingAppData);
+
+        // Assert
+        Assert.Equal(overridePath, path);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("relative/data")]
+    public void Resolve_IgnoresOverride_WhenUBumperDataDirIsEmptyOrRelative(string overridePath)
+    {
+        // Act
+        string path = AppDataDirectory.Resolve(HostPlatform.Windows, Environment(ConfigHome, overridePath), Home, RoamingAppData);
+
+        // Assert
+        Assert.Equal(Path.Combine(RoamingAppData, "UBumper"), path);
+    }
+
+    private static Func<string, string?> Environment(string? configHome, string? dataDirectory = null)
+    {
+        return name => name switch
+        {
+            "XDG_CONFIG_HOME" => configHome,
+            "UBUMPER_DATA_DIR" => dataDirectory,
+            _ => null,
+        };
     }
 }

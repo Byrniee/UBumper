@@ -1,9 +1,11 @@
 using Avalonia;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using UBumper.Abstractions.Platform;
 using UBumper.Application;
 using UBumper.Persistence;
 using UBumper.Platform;
+using UBumper.Scheduling;
 using UBumper.UnityCli;
 
 namespace UBumper.Desktop;
@@ -14,7 +16,7 @@ namespace UBumper.Desktop;
 internal static class Program
 {
     /// <summary>
-    /// Starts the host and the tray application.
+    /// Starts the host and the tray application. A second copy exits at once.
     /// </summary>
     /// <param name="args">Command-line arguments.</param>
     /// <returns>The process exit code.</returns>
@@ -26,14 +28,24 @@ internal static class Program
             .AddApplication()
             .AddUnityCli()
             .AddPersistence()
-            .AddPlatform();
+            .AddPlatform()
+            .AddScheduling()
+            .AddDesktop();
 
         using IHost host = builder.Build();
-        host.Start();
+        if (!host.Services.GetRequiredService<ISingleInstanceGuard>().TryAcquire())
+        {
+            return 0;
+        }
 
+        // The background checks report to the UI thread, so they start once Avalonia is set up. They start on the
+        // thread pool: waiting for them on the UI thread would deadlock on its synchronisation context.
+        Task started = Task.CompletedTask;
         int exitCode = BuildAvaloniaApp(host.Services)
+            .AfterSetup(_ => started = Task.Run(() => host.StartAsync()))
             .StartWithClassicDesktopLifetime(args, Avalonia.Controls.ShutdownMode.OnExplicitShutdown);
 
+        started.GetAwaiter().GetResult();
         host.StopAsync().GetAwaiter().GetResult();
         return exitCode;
     }

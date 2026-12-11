@@ -1,0 +1,17 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:UBumper.Desktop.ViewModels"
+        x:Class="UBumper.Desktop.Views.MessageWindow"
+        x:DataType="vm:MessageViewModel"
+        Title="{Binding Title}"
+        Width="380"
+        SizeToContent="Height"
+        CanResize="False"
+        Topmost="True"
+        WindowStartupLocation="CenterScreen">
+  <StackPanel Margin="20" Spacing="16">
+    <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" />
+    <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+    <Button Content="OK" HorizontalAlignment="Right" MinWidth="80" IsDefault="True" Click="OnOkClick" />
+  </StackPanel>
+</Window>

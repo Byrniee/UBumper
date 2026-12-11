@@ -19,6 +19,7 @@
     <ProjectReference Include="../../Infrastructure/UBumper.UnityCli/UBumper.UnityCli.csproj" />
     <ProjectReference Include="../../Infrastructure/UBumper.Persistence/UBumper.Persistence.csproj" />
     <ProjectReference Include="../../Infrastructure/UBumper.Platform/UBumper.Platform.csproj" />
+    <ProjectReference Include="../../Infrastructure/UBumper.Scheduling/UBumper.Scheduling.csproj" />
   </ItemGroup>
 
   <ItemGroup>

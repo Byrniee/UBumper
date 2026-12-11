@@ -7,6 +7,7 @@
   <Folder Name="/Infrastructure/">
     <Project Path="Infrastructure/UBumper.Persistence/UBumper.Persistence.csproj" />
     <Project Path="Infrastructure/UBumper.Platform/UBumper.Platform.csproj" />
+    <Project Path="Infrastructure/UBumper.Scheduling/UBumper.Scheduling.csproj" />
     <Project Path="Infrastructure/UBumper.UnityCli/UBumper.UnityCli.csproj" />
   </Folder>
   <Folder Name="/Presentation/">
@@ -14,8 +15,10 @@
   </Folder>
   <Folder Name="/Tests/">
     <Project Path="Tests/UBumper.Application.Tests/UBumper.Application.Tests.csproj" />
+    <Project Path="Tests/UBumper.Desktop.Tests/UBumper.Desktop.Tests.csproj" />
     <Project Path="Tests/UBumper.Domain.Tests/UBumper.Domain.Tests.csproj" />
     <Project Path="Tests/UBumper.Persistence.Tests/UBumper.Persistence.Tests.csproj" />
+    <Project Path="Tests/UBumper.Scheduling.Tests/UBumper.Scheduling.Tests.csproj" />
     <Project Path="Tests/UBumper.UnityCli.Tests/UBumper.UnityCli.Tests.csproj" />
   </Folder>
 </Solution>

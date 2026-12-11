@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>UBumper.Scheduling</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../Core/UBumper.Domain/UBumper.Domain.csproj" />
+    <ProjectReference Include="../../Core/UBumper.Abstractions/UBumper.Abstractions.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- BackgroundService and AddHostedService, without the whole hosting stack. -->
+    <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" />
+  </ItemGroup>
+
+</Project>

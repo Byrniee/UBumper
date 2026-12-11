@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using UBumper.Abstractions.Platform;
 using UBumper.Domain.Preferences;
 using UBumper.Domain.Updates;
 using UBumper.Persistence.Files;
@@ -14,7 +15,8 @@ public static class PersistenceServiceCollectionExtensions
 {
     /// <summary>
     /// Adds the persistence services: <see cref="IPreferencesStore"/> and <see cref="IUpdateStateStore"/>, kept as
-    /// JSON files in the per-user app-data folder.
+    /// JSON files in the per-user app-data folder, and <see cref="ISingleInstanceGuard"/>, a lock file in the same
+    /// folder.
     /// </summary>
     /// <param name="services">The service collection to add to.</param>
     /// <returns>The same service collection, for chaining.</returns>
@@ -25,6 +27,7 @@ public static class PersistenceServiceCollectionExtensions
         // Singletons: each store serialises its own reads and writes.
         services.AddSingleton<IPreferencesStore, JsonPreferencesStore>();
         services.AddSingleton<IUpdateStateStore, JsonUpdateStateStore>();
+        services.AddSingleton<ISingleInstanceGuard, LockFileSingleInstanceGuard>();
 
         return services;
     }

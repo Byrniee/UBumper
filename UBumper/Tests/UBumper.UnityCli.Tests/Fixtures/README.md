@@ -18,6 +18,7 @@ all-zero ids, process id `12345`). Unity version numbers and changesets are kept
 | `editors-running-empty.json` | `unity editors running` with no editor open |
 | `releases.json` | `unity releases --limit 5` |
 | `projects.json` | `unity projects --all --long` |
+| `version.json` | `unity --version` |
 | `run-success.json` | `unity run <project> --editor-version 6000.7.0f1 --no-tail` |
 | `projects-upgrade-success.json` | `unity projects upgrade <project> --to 6000.7.0f1 --yes --no-cloud` |
 | `projects-upgrade-not-a-project.json` | `unity projects upgrade C:/nonexistent/proj ...` (exit 11) |

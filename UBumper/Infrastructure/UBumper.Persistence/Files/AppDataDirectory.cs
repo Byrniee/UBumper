@@ -3,7 +3,8 @@ namespace UBumper.Persistence.Files;
 /// <summary>
 /// The per-user folder U-Bumper keeps its files in: <c>%APPDATA%\UBumper</c> on Windows,
 /// <c>~/Library/Application Support/UBumper</c> on macOS, and <c>$XDG_CONFIG_HOME/ubumper</c> (falling back to
-/// <c>~/.config/ubumper</c>) on Linux.
+/// <c>~/.config/ubumper</c>) on Linux. The <see cref="OverrideVariable"/> environment variable, when it holds a
+/// full path, replaces all of these, so manual tests never touch the user's real files.
 /// </summary>
 internal sealed class AppDataDirectory : IAppDataDirectory
 {
@@ -16,6 +17,11 @@ internal sealed class AppDataDirectory : IAppDataDirectory
     /// The folder name on Linux, lower case by convention.
     /// </summary>
     internal const string LinuxFolderName = "ubumper";
+
+    /// <summary>
+    /// The environment variable that overrides the folder on every platform.
+    /// </summary>
+    internal const string OverrideVariable = "UBUMPER_DATA_DIR";
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AppDataDirectory"/> class.
@@ -47,7 +53,7 @@ internal sealed class AppDataDirectory : IAppDataDirectory
     }
 
     /// <summary>
-    /// Works out the folder path for a platform.
+    /// Works out the folder path for a platform. A relative <see cref="OverrideVariable"/> is ignored.
     /// </summary>
     /// <param name="platform">The operating system family.</param>
     /// <param name="getEnvironmentVariable">Reads an environment variable.</param>
@@ -60,6 +66,12 @@ internal sealed class AppDataDirectory : IAppDataDirectory
         string homeDirectory,
         string roamingAppData)
     {
+        string? overridePath = getEnvironmentVariable(OverrideVariable);
+        if (!string.IsNullOrWhiteSpace(overridePath) && System.IO.Path.IsPathFullyQualified(overridePath))
+        {
+            return System.IO.Path.GetFullPath(overridePath);
+        }
+
         switch (platform)
         {
             case HostPlatform.Windows:

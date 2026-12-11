@@ -1,8 +1,9 @@
-using Avalonia;
-using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
-using Avalonia.Platform;
+using Microsoft.Extensions.DependencyInjection;
+using UBumper.Desktop.Tray;
+using UBumper.Desktop.ViewModels;
+using UBumper.Desktop.Views;
 
 namespace UBumper.Desktop;
 
@@ -33,32 +34,24 @@ internal sealed partial class App : Avalonia.Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            TrayIcon.SetIcons(this, new TrayIcons { CreateTrayIcon(desktop) });
+            TrayViewModel? tray = _services.GetService<TrayViewModel>();
+            if (tray is not null)
+            {
+                TrayIconPresenter trayIcon = _services.GetRequiredService<TrayIconPresenter>();
+                NotificationPresenter popups = _services.GetRequiredService<NotificationPresenter>();
+                tray.QuitRequested += (_, _) => desktop.Shutdown();
+
+                // Close the popup and remove the icon while the UI thread still runs.
+                desktop.Exit += (_, _) =>
+                {
+                    popups.Dispose();
+                    trayIcon.Dispose();
+                };
+                trayIcon.Start(this);
+                popups.Start();
+            }
         }
 
         base.OnFrameworkInitializationCompleted();
-    }
-
-    private static TrayIcon CreateTrayIcon(IClassicDesktopStyleApplicationLifetime desktop)
-    {
-        NativeMenuItem status = new NativeMenuItem("U-Bumper: no checks yet") { IsEnabled = false };
-
-        NativeMenuItem quit = new NativeMenuItem("Quit");
-        quit.Click += (_, _) => desktop.Shutdown();
-
-        NativeMenu menu = new NativeMenu();
-        menu.Items.Add(status);
-        menu.Items.Add(new NativeMenuItemSeparator());
-        menu.Items.Add(quit);
-
-        using Stream iconStream = AssetLoader.Open(new Uri("avares://UBumper/Assets/tray.png"));
-
-        return new TrayIcon
-        {
-            Icon = new WindowIcon(iconStream),
-            ToolTipText = "U-Bumper",
-            Menu = menu,
-            IsVisible = true,
-        };
     }
 }
