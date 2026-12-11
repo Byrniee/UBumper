@@ -6,6 +6,8 @@ using UBumper.Abstractions.Platform;
 using UBumper.Abstractions.Updates.CheckForUpdates;
 using UBumper.Abstractions.Updates.Monitoring;
 using UBumper.Desktop.Mapping;
+using UBumper.Desktop.Services;
+using UBumper.Desktop.ViewModels.Main;
 using UBumper.Domain.Results;
 
 namespace UBumper.Desktop.ViewModels;
@@ -29,6 +31,8 @@ internal sealed partial class TrayViewModel : ObservableObject, IUpdateCheckObse
     private readonly IUpdateCheckTrigger _trigger;
     private readonly IUrlLauncher _urlLauncher;
     private readonly INotificationViewModelFactory _factory;
+    private readonly ISettingsLauncher _settings;
+    private readonly IMainWindowLauncher _mainWindow;
     private readonly TimeProvider _timeProvider;
     private readonly List<PatchUpdate> _updates = [];
     private readonly List<MinorReleaseNotice> _minorNotices = [];
@@ -44,17 +48,23 @@ internal sealed partial class TrayViewModel : ObservableObject, IUpdateCheckObse
     /// <param name="urlLauncher">Opens the help page.</param>
     /// <param name="factory">Creates popups.</param>
     /// <param name="notifications">The popup queue.</param>
+    /// <param name="settings">Opens the Settings window.</param>
+    /// <param name="mainWindow">Opens the main window and keeps it up to date.</param>
     /// <param name="timeProvider">Gives the local time zone.</param>
     public TrayViewModel(
         IUpdateCheckTrigger trigger,
         IUrlLauncher urlLauncher,
         INotificationViewModelFactory factory,
         NotificationQueue notifications,
+        ISettingsLauncher settings,
+        IMainWindowLauncher mainWindow,
         TimeProvider timeProvider)
     {
         _trigger = trigger;
         _urlLauncher = urlLauncher;
         _factory = factory;
+        _settings = settings;
+        _mainWindow = mainWindow;
         _timeProvider = timeProvider;
         Notifications = notifications;
         Notifications.NotificationClosed += OnNotificationClosed;
@@ -207,23 +217,41 @@ internal sealed partial class TrayViewModel : ObservableObject, IUpdateCheckObse
     }
 
     /// <summary>
-    /// Reopens a patch update's popup.
+    /// Opens the main window at a patch update.
     /// </summary>
     /// <param name="update">The update.</param>
     [RelayCommand]
     private void ShowUpdate(PatchUpdate update)
     {
-        Notifications.ShowNow(_factory.CreatePatch(update));
+        _mainWindow.Show(update.Target);
     }
 
     /// <summary>
-    /// Reopens a minor-release notice's popup.
+    /// Opens the main window at a minor release.
     /// </summary>
     /// <param name="notice">The notice.</param>
     [RelayCommand]
     private void ShowMinorNotice(MinorReleaseNotice notice)
     {
-        Notifications.ShowNow(_factory.CreateMinor(notice));
+        _mainWindow.Show(news: notice.Line);
+    }
+
+    /// <summary>
+    /// Opens the main window.
+    /// </summary>
+    [RelayCommand]
+    private void OpenMainWindow()
+    {
+        _mainWindow.Show();
+    }
+
+    /// <summary>
+    /// Opens the Settings window.
+    /// </summary>
+    [RelayCommand]
+    private void OpenSettings()
+    {
+        _settings.Launch();
     }
 
     /// <summary>
@@ -250,6 +278,7 @@ internal sealed partial class TrayViewModel : ObservableObject, IUpdateCheckObse
         HasPendingUpdates = _updates.Count > 0;
         StatusText = WorkOutStatusText();
         MenuEntries = BuildMenu();
+        _mainWindow.Refresh(new UpdatesSnapshot([.. _updates], [.. _minorNotices], StatusText, IsChecking, _lastCheckedAt));
     }
 
     private TrayState WorkOutState()
@@ -328,13 +357,14 @@ internal sealed partial class TrayViewModel : ObservableObject, IUpdateCheckObse
         }
 
         entries.Add(MenuEntry.Separator);
+        entries.Add(new MenuEntry("Open U-Bumper", OpenMainWindowCommand));
         entries.Add(new MenuEntry("Check now", CheckNowCommand, IsEnabled: !IsChecking));
         if (_cli is not null)
         {
             entries.Add(new MenuEntry("How to install the Unity CLI…", OpenCliHelpCommand));
         }
 
-        entries.Add(new MenuEntry("Settings… (coming soon)", IsEnabled: false, ToolTip: "Coming soon"));
+        entries.Add(new MenuEntry("Settings…", OpenSettingsCommand));
         entries.Add(MenuEntry.Separator);
         entries.Add(new MenuEntry("Quit U-Bumper", QuitCommand));
         return entries;

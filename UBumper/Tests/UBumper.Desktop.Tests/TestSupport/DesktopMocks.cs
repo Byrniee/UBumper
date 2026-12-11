@@ -30,9 +30,6 @@ internal sealed class DesktopMocks
             .Setup(handler => handler.HandleAsync(It.IsAny<MarkMinorReleaseNotifiedRequest>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((MarkMinorReleaseNotifiedRequest request, CancellationToken _) =>
                 OperationResult<MarkMinorReleaseNotifiedResponse>.Success(new MarkMinorReleaseNotifiedResponse(request.Line)));
-        UpdateFlow
-            .Setup(launcher => launcher.LaunchAsync(It.IsAny<Abstractions.Updates.CheckForUpdates.PatchUpdate>(), It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
         UrlLauncher.Setup(launcher => launcher.Open(It.IsAny<Uri>())).Returns(true);
         Trigger.Setup(trigger => trigger.RequestCheck()).Returns(true);
     }
@@ -43,16 +40,18 @@ internal sealed class DesktopMocks
 
     public Mock<IRequestHandler<MarkMinorReleaseNotifiedRequest, MarkMinorReleaseNotifiedResponse>> MarkNotified { get; } = new();
 
-    public Mock<IUpdateFlowLauncher> UpdateFlow { get; } = new();
+    public Mock<IMainWindowLauncher> MainWindow { get; } = new();
 
     public Mock<IUrlLauncher> UrlLauncher { get; } = new();
 
     public Mock<IUpdateCheckTrigger> Trigger { get; } = new();
 
-    public NotificationViewModelFactory Factory => new(Snooze.Object, Skip.Object, MarkNotified.Object, UpdateFlow.Object, UrlLauncher.Object);
+    public Mock<ISettingsLauncher> Settings { get; } = new();
+
+    public NotificationViewModelFactory Factory => new(Snooze.Object, MarkNotified.Object, MainWindow.Object, UrlLauncher.Object);
 
     public TrayViewModel CreateTray()
     {
-        return new TrayViewModel(Trigger.Object, UrlLauncher.Object, Factory, new NotificationQueue(), new FixedTimeProvider());
+        return new TrayViewModel(Trigger.Object, UrlLauncher.Object, Factory, new NotificationQueue(), Settings.Object, MainWindow.Object, new FixedTimeProvider());
     }
 }

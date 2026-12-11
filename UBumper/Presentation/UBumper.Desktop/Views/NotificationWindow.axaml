@@ -1,7 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:UBumper.Desktop.ViewModels"
-        xmlns:snooze="using:UBumper.Abstractions.Updates.SnoozeUpdate"
         x:Class="UBumper.Desktop.Views.NotificationWindow"
         x:DataType="vm:NotificationViewModel"
         Title="U-Bumper"
@@ -15,52 +14,40 @@
         WindowStartupLocation="Manual">
   <Window.DataTemplates>
     <DataTemplate DataType="vm:PatchNotificationViewModel">
-      <StackPanel Spacing="10">
-        <StackPanel Spacing="2">
-          <TextBlock Text="{Binding Notification.LineText}" Opacity="0.7" FontSize="12" />
-          <TextBlock Text="{Binding Notification.ProjectCountText}" TextWrapping="Wrap" />
-          <TextBlock Text="{Binding Notification.ProjectNames}" TextWrapping="Wrap" FontWeight="SemiBold" />
-          <TextBlock Text="{Binding Notification.ReleaseDateText}"
-                     IsVisible="{Binding Notification.ReleaseDateText, Converter={x:Static ObjectConverters.IsNotNull}}"
-                     Opacity="0.7" FontSize="12" />
-        </StackPanel>
-        <WrapPanel Orientation="Horizontal" ItemSpacing="8" LineSpacing="8">
-          <Button Classes="accent" Content="Update" Command="{Binding InstallCommand}" IsEnabled="{Binding !IsBusy}" />
-          <Button Content="Remind me later ▾" IsEnabled="{Binding !IsBusy}">
-            <Button.Flyout>
-              <MenuFlyout Placement="BottomEdgeAlignedLeft">
-                <MenuItem Header="In 1 hour" Command="{Binding SnoozeCommand}" CommandParameter="{x:Static snooze:SnoozeDuration.OneHour}" />
-                <MenuItem Header="Tonight" Command="{Binding SnoozeCommand}" CommandParameter="{x:Static snooze:SnoozeDuration.Tonight}" />
-                <MenuItem Header="Tomorrow" Command="{Binding SnoozeCommand}" CommandParameter="{x:Static snooze:SnoozeDuration.Tomorrow}" />
-              </MenuFlyout>
-            </Button.Flyout>
-          </Button>
-          <Button Content="Skip this version" Command="{Binding SkipCommand}" IsEnabled="{Binding !IsBusy}" />
-          <Button Content="Release notes" Command="{Binding OpenReleaseNotesCommand}" />
-        </WrapPanel>
+      <StackPanel Spacing="14">
+        <TextBlock Classes="subtle" Text="{Binding Notification.ProjectCountText}" TextWrapping="Wrap" Margin="44,0,0,0" />
+        <Grid ColumnDefinitions="*,8,*">
+          <Button Grid.Column="0" Classes="primary" HorizontalAlignment="Stretch" Content="Open"
+                  Command="{Binding OpenCommand}" IsEnabled="{Binding !IsBusy}" />
+          <Button Grid.Column="2" Classes="secondary" HorizontalAlignment="Stretch" Content="Remind me later"
+                  Command="{Binding RemindLaterCommand}" IsEnabled="{Binding !IsBusy}"
+                  ToolTip.Tip="Remind me tomorrow morning" />
+        </Grid>
       </StackPanel>
     </DataTemplate>
     <DataTemplate DataType="vm:MinorNotificationViewModel">
-      <StackPanel Spacing="10">
-        <TextBlock Text="{Binding Notification.Detail}" TextWrapping="Wrap" />
-        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
-          <Button Content="Release notes" Command="{Binding OpenReleaseNotesCommand}" />
-          <Button Classes="accent" Content="OK" MinWidth="72" Command="{Binding AcknowledgeCommand}" />
-        </StackPanel>
+      <StackPanel Spacing="14">
+        <TextBlock Classes="subtle" Text="{Binding Notification.Detail}" TextWrapping="Wrap" Margin="44,0,0,0" />
+        <Grid ColumnDefinitions="*,8,*">
+          <Button Grid.Column="0" Classes="primary" HorizontalAlignment="Stretch" Content="Got it" Command="{Binding AcknowledgeCommand}" />
+          <Button Grid.Column="2" Classes="secondary" HorizontalAlignment="Stretch" Content="Release notes" Command="{Binding OpenReleaseNotesCommand}" />
+        </Grid>
       </StackPanel>
     </DataTemplate>
   </Window.DataTemplates>
 
-  <Border BorderBrush="{DynamicResource SystemControlForegroundBaseMediumLowBrush}" BorderThickness="1" Padding="16,12,16,16">
-    <StackPanel Spacing="8">
-      <Grid ColumnDefinitions="*,Auto">
-        <TextBlock Grid.Column="0" Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" />
-        <Button Grid.Column="1" Content="✕" Command="{Binding DismissCommand}"
-                Background="Transparent" BorderThickness="0" Padding="8,2"
-                ToolTip.Tip="Hide until the next check" VerticalAlignment="Top" />
+  <Border BorderBrush="{DynamicResource UBBorderBrush}" BorderThickness="1" Padding="16">
+    <StackPanel Spacing="0">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <Border Grid.Column="0" Width="32" Height="32" CornerRadius="7" Background="{DynamicResource UBAccentBrush}" Margin="0,0,12,0" VerticalAlignment="Top">
+          <TextBlock Text="U" FontWeight="Bold" Foreground="{DynamicResource UBOnAccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Border>
+        <TextBlock Grid.Column="1" Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Top" Margin="0,2,0,0" />
+        <Button Grid.Column="2" Classes="ghost icon" Content="✕" Command="{Binding DismissCommand}" Margin="0,-6,-6,0"
+                ToolTip.Tip="Hide until the next check" AutomationProperties.Name="Dismiss" VerticalAlignment="Top" />
       </Grid>
       <ContentControl Content="{Binding}" />
-      <TextBlock Text="{Binding ErrorMessage}" Foreground="#C62828" TextWrapping="Wrap"
+      <TextBlock Classes="error" Margin="0,8,0,0" Text="{Binding ErrorMessage}"
                  IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
     </StackPanel>
   </Border>

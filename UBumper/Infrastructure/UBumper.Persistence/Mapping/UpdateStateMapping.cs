@@ -23,6 +23,7 @@ internal static class UpdateStateMapping
                 .Select(snooze => new SnoozeDocument { Version = snooze.Key.ToString(), Until = snooze.Value })
                 .ToList(),
             NotifiedMinorReleases = state.NotifiedMinorReleases.Order().Select(line => line.ToString()).ToList(),
+            PinnedProjects = state.PinnedProjects.Order(StringComparer.Ordinal).ToList(),
         };
     }
 }

@@ -66,8 +66,46 @@ internal sealed partial class ProjectChoiceViewModel : ObservableObject
     /// Gets or sets how the project is moved.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ModeIndex))]
+    [NotifyPropertyChangedFor(nameof(ModeIndex), nameof(IsQuick), nameof(IsFull))]
     public partial UpgradeMode Mode { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the project moves the Quick way. Bound to the Quick segment.
+    /// </summary>
+    public bool IsQuick
+    {
+        get
+        {
+            return Mode == UpgradeMode.Quick;
+        }
+
+        set
+        {
+            if (value)
+            {
+                Mode = UpgradeMode.Quick;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the project moves the Full way. Bound to the Full segment.
+    /// </summary>
+    public bool IsFull
+    {
+        get
+        {
+            return Mode == UpgradeMode.Full;
+        }
+
+        set
+        {
+            if (value)
+            {
+                Mode = UpgradeMode.Full;
+            }
+        }
+    }
 
     /// <summary>
     /// Gets or sets the mode as the drop-down's index: 0 for Quick, 1 for Full.

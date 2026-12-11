@@ -19,4 +19,9 @@ internal sealed class UpdateStateDocument
     /// Gets or sets the minor release lines already announced, such as <c>6000.8</c>.
     /// </summary>
     public List<string>? NotifiedMinorReleases { get; set; }
+
+    /// <summary>
+    /// Gets or sets the folders of the projects pinned to their editor.
+    /// </summary>
+    public List<string>? PinnedProjects { get; set; }
 }

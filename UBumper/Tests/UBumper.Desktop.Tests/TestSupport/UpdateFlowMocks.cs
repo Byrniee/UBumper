@@ -5,9 +5,12 @@ using UBumper.Abstractions.Handlers;
 using UBumper.Abstractions.Platform;
 using UBumper.Abstractions.Preferences.GetPreferences;
 using UBumper.Abstractions.Projects.FindOpenProjects;
+using UBumper.Abstractions.Projects.SetProjectPinned;
 using UBumper.Abstractions.Projects.UpgradeProjects;
 using UBumper.Abstractions.Updates.CheckForUpdates;
 using UBumper.Abstractions.Updates.Monitoring;
+using UBumper.Abstractions.Updates.SkipVersion;
+using UBumper.Abstractions.Updates.SnoozeUpdate;
 using UBumper.Desktop.ViewModels.UpdateFlow;
 using UBumper.Domain.Preferences;
 using UBumper.Domain.Results;
@@ -47,6 +50,18 @@ internal sealed class UpdateFlowMocks
             .Setup(handler => handler.HandleAsync(It.IsAny<RemoveUnusedEditorRequest>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((RemoveUnusedEditorRequest request, CancellationToken _) =>
                 OperationResult<RemoveUnusedEditorResponse>.Success(new RemoveUnusedEditorResponse(request.Version, true, null, [], null)));
+        SetPinned
+            .Setup(handler => handler.HandleAsync(It.IsAny<SetProjectPinnedRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((SetProjectPinnedRequest request, CancellationToken _) =>
+                OperationResult<SetProjectPinnedResponse>.Success(new SetProjectPinnedResponse(request.ProjectPath, request.IsPinned)));
+        Snooze
+            .Setup(handler => handler.HandleAsync(It.IsAny<SnoozeUpdateRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((SnoozeUpdateRequest request, CancellationToken _) =>
+                OperationResult<SnoozeUpdateResponse>.Success(new SnoozeUpdateResponse(request.Target, DateTimeOffset.UnixEpoch)));
+        Skip
+            .Setup(handler => handler.HandleAsync(It.IsAny<SkipVersionRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((SkipVersionRequest request, CancellationToken _) =>
+                OperationResult<SkipVersionResponse>.Success(new SkipVersionResponse(request.Version)));
         UrlLauncher.Setup(launcher => launcher.Open(It.IsAny<Uri>())).Returns(true);
         Trigger.Setup(trigger => trigger.RequestCheck()).Returns(true);
     }
@@ -61,6 +76,12 @@ internal sealed class UpdateFlowMocks
 
     public Mock<IRequestHandler<RemoveUnusedEditorRequest, RemoveUnusedEditorResponse>> Remove { get; } = new();
 
+    public Mock<IRequestHandler<SetProjectPinnedRequest, SetProjectPinnedResponse>> SetPinned { get; } = new();
+
+    public Mock<IRequestHandler<SnoozeUpdateRequest, SnoozeUpdateResponse>> Snooze { get; } = new();
+
+    public Mock<IRequestHandler<SkipVersionRequest, SkipVersionResponse>> Skip { get; } = new();
+
     public Mock<IUpdateCheckTrigger> Trigger { get; } = new();
 
     public Mock<IUrlLauncher> UrlLauncher { get; } = new();
@@ -71,6 +92,9 @@ internal sealed class UpdateFlowMocks
         FindOpen.Object,
         Upgrade.Object,
         Remove.Object,
+        SetPinned.Object,
+        Snooze.Object,
+        Skip.Object,
         Trigger.Object,
         UrlLauncher.Object,
         new InlineDispatcher());
@@ -80,11 +104,11 @@ internal sealed class UpdateFlowMocks
         return Factory.Create(update);
     }
 
-    public void GivenPreferences(UpgradeMode mode)
+    public void GivenPreferences(UpgradeMode mode, bool removeOldEditors = true)
     {
         Preferences
             .Setup(handler => handler.HandleAsync(It.IsAny<GetPreferencesRequest>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(OperationResult<GetPreferencesResponse>.Success(new GetPreferencesResponse(UserPreferences.Default with { DefaultUpgradeMode = mode })));
+            .ReturnsAsync(OperationResult<GetPreferencesResponse>.Success(new GetPreferencesResponse(UserPreferences.Default with { DefaultUpgradeMode = mode, RemoveOldEditors = removeOldEditors })));
     }
 
     public void GivenOpen(params string[] paths)

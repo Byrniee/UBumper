@@ -17,4 +17,10 @@ public sealed record PatchUpdate(
     EditorVersion Target,
     ReleaseInfo Release,
     IReadOnlyList<UnityProject> Projects,
-    bool IsTargetInstalled);
+    bool IsTargetInstalled)
+{
+    /// <summary>
+    /// Gets the projects on this line, behind the target, that are pinned to their editor and so are not offered it.
+    /// </summary>
+    public IReadOnlyList<UnityProject> PinnedProjects { get; init; } = [];
+}

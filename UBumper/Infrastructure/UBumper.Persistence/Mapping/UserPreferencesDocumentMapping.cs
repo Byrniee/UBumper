@@ -24,12 +24,20 @@ internal static class UserPreferencesDocumentMapping
             .Where(value => string.Equals(value.ToString(), document.DefaultUpgradeMode, StringComparison.OrdinalIgnoreCase))
             .DefaultIfEmpty(defaults.DefaultUpgradeMode)
             .First();
+        AppTheme theme = Enum.GetValues<AppTheme>()
+            .Where(value => string.Equals(value.ToString(), document.Theme, StringComparison.OrdinalIgnoreCase))
+            .DefaultIfEmpty(defaults.Theme)
+            .First();
 
         return new UserPreferences(
             pollInterval,
             document.RemoveOldEditors ?? defaults.RemoveOldEditors,
             mode,
             document.StartAtLogin ?? defaults.StartAtLogin,
-            document.NotifyAboutMinorReleases ?? defaults.NotifyAboutMinorReleases);
+            document.NotifyAboutMinorReleases ?? defaults.NotifyAboutMinorReleases)
+        {
+            Theme = theme,
+            AccentColour = UserPreferences.IsValidAccentColour(document.AccentColour) ? document.AccentColour.ToUpperInvariant() : defaults.AccentColour,
+        };
     }
 }

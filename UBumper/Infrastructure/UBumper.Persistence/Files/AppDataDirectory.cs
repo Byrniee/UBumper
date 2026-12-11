@@ -1,3 +1,5 @@
+using UBumper.Abstractions.Platform;
+
 namespace UBumper.Persistence.Files;
 
 /// <summary>
@@ -6,7 +8,7 @@ namespace UBumper.Persistence.Files;
 /// <c>~/.config/ubumper</c>) on Linux. The <see cref="OverrideVariable"/> environment variable, when it holds a
 /// full path, replaces all of these, so manual tests never touch the user's real files.
 /// </summary>
-internal sealed class AppDataDirectory : IAppDataDirectory
+internal sealed class AppDataDirectory : IAppDataDirectory, IDataFolder
 {
     /// <summary>
     /// The folder name on Windows and macOS.

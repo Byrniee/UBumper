@@ -106,6 +106,21 @@ public sealed class JsonUpdateStateStoreTests : IDisposable
         Assert.False(File.Exists(FilePath + ".bak"));
     }
 
+    [Fact]
+    public async Task LoadAsync_ReturnsThePinnedProjects_WhenProjectsWerePinned()
+    {
+        // Arrange
+        UpdateState saved = UpdateState.Empty.WithPinned("C:/Projects/Racer", true).WithPinned("/home/me/Kiosk", true);
+        await CreateStore().SaveAsync(saved, Token);
+
+        // Act
+        OperationResult<UpdateState> result = await CreateStore().LoadAsync(Token);
+
+        // Assert
+        Assert.True(result.IsSuccess);
+        Assert.Equal(["/home/me/Kiosk", "C:/Projects/Racer"], result.Value.PinnedProjects.Order(StringComparer.Ordinal));
+    }
+
     private JsonUpdateStateStore CreateStore()
     {
         return new JsonUpdateStateStore(_folder.AppData, _logger.Object);

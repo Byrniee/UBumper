@@ -193,6 +193,40 @@ public sealed class CheckForUpdatesHandlerTests
     }
 
     [Fact]
+    public async Task HandleAsync_ListsAPinnedProjectApartAndDoesNotOfferItTheUpdate_WhenItIsPinned()
+    {
+        // Arrange
+        GivenProjects(Project("Shooter", "6000.3.27f2"), Project("Kiosk", "6000.3.25f1"));
+        GivenUpgrades(Upgrade("6000.3.27f2", "6000.3.30f1"));
+        GivenState(UpdateState.Empty.WithPinned("C:/Projects/Kiosk", true));
+
+        // Act
+        OperationResult<CheckForUpdatesResponse> result = await CreateHandler().HandleAsync(new CheckForUpdatesRequest(), Token);
+
+        // Assert
+        Assert.True(result.IsSuccess);
+        PatchUpdate update = Assert.Single(result.Value.Updates);
+        Assert.Equal(["Shooter"], update.Projects.Select(project => project.Title));
+        Assert.Equal(["Kiosk"], update.PinnedProjects.Select(project => project.Title));
+    }
+
+    [Fact]
+    public async Task HandleAsync_OffersNothing_WhenEveryProjectBehindIsPinned()
+    {
+        // Arrange
+        GivenProjects(Project("Kiosk", "6000.3.27f2"));
+        GivenUpgrades(Upgrade("6000.3.27f2", "6000.3.30f1"));
+        GivenState(UpdateState.Empty.WithPinned("C:/Projects/Kiosk", true));
+
+        // Act
+        OperationResult<CheckForUpdatesResponse> result = await CreateHandler().HandleAsync(new CheckForUpdatesRequest(), Token);
+
+        // Assert
+        Assert.True(result.IsSuccess);
+        Assert.Empty(result.Value.Updates);
+    }
+
+    [Fact]
     public async Task HandleAsync_OffersTheNewerPatch_WhenAnOlderPatchOfTheLineWasSkipped()
     {
         // Arrange

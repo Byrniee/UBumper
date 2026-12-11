@@ -1,0 +1,70 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Neutral surfaces and text for each theme. The accent brushes are set in code (AvaloniaAppearance). -->
+  <ResourceDictionary.ThemeDictionaries>
+    <ResourceDictionary x:Key="Light">
+      <SolidColorBrush x:Key="UBWindowBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="UBPaneBrush" Color="#F6F7F9" />
+      <SolidColorBrush x:Key="UBFooterBrush" Color="#FAFAFB" />
+      <SolidColorBrush x:Key="UBRaisedBrush" Color="#FFFFFF" />
+      <!-- Fluent's expander: match the cards instead of its own black or white. -->
+      <SolidColorBrush x:Key="ExpanderHeaderBackground" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="ExpanderHeaderBackgroundPointerOver" Color="#F7F8FA" />
+      <SolidColorBrush x:Key="ExpanderHeaderBackgroundPressed" Color="#F7F8FA" />
+      <SolidColorBrush x:Key="ExpanderContentBackground" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="ExpanderHeaderBorderBrush" Color="#E1E3E8" />
+      <SolidColorBrush x:Key="ExpanderHeaderBorderBrushPointerOver" Color="#E1E3E8" />
+      <SolidColorBrush x:Key="ExpanderHeaderBorderBrushPressed" Color="#E1E3E8" />
+      <SolidColorBrush x:Key="ExpanderContentBorderBrush" Color="#E1E3E8" />
+      <SolidColorBrush x:Key="UBBorderBrush" Color="#E1E3E8" />
+      <SolidColorBrush x:Key="UBRowBorderBrush" Color="#EDEEF1" />
+      <SolidColorBrush x:Key="UBControlBorderBrush" Color="#CDD0D6" />
+      <SolidColorBrush x:Key="UBTextBrush" Color="#1B1B1F" />
+      <SolidColorBrush x:Key="UBSubtleTextBrush" Color="#5F6368" />
+      <SolidColorBrush x:Key="UBHoverBrush" Color="#0F000000" />
+      <SolidColorBrush x:Key="UBBadgeBrush" Color="#E6E7EB" />
+      <SolidColorBrush x:Key="UBBadgeTextBrush" Color="#3C4043" />
+      <SolidColorBrush x:Key="UBWarningBrush" Color="#FFF4E5" />
+      <SolidColorBrush x:Key="UBWarningTextBrush" Color="#7A4A00" />
+      <SolidColorBrush x:Key="UBSuccessBrush" Color="#E7F4EA" />
+      <SolidColorBrush x:Key="UBSuccessTextBrush" Color="#1E5E2E" />
+      <SolidColorBrush x:Key="UBErrorTextBrush" Color="#B3261E" />
+    </ResourceDictionary>
+    <ResourceDictionary x:Key="Dark">
+      <SolidColorBrush x:Key="UBWindowBrush" Color="#1C1D21" />
+      <SolidColorBrush x:Key="UBPaneBrush" Color="#232428" />
+      <SolidColorBrush x:Key="UBFooterBrush" Color="#202125" />
+      <SolidColorBrush x:Key="UBRaisedBrush" Color="#26272C" />
+      <!-- Fluent's expander: match the cards instead of its own black or white. -->
+      <SolidColorBrush x:Key="ExpanderHeaderBackground" Color="#26272C" />
+      <SolidColorBrush x:Key="ExpanderHeaderBackgroundPointerOver" Color="#2D2E34" />
+      <SolidColorBrush x:Key="ExpanderHeaderBackgroundPressed" Color="#2D2E34" />
+      <SolidColorBrush x:Key="ExpanderContentBackground" Color="#26272C" />
+      <SolidColorBrush x:Key="ExpanderHeaderBorderBrush" Color="#34363C" />
+      <SolidColorBrush x:Key="ExpanderHeaderBorderBrushPointerOver" Color="#34363C" />
+      <SolidColorBrush x:Key="ExpanderHeaderBorderBrushPressed" Color="#34363C" />
+      <SolidColorBrush x:Key="ExpanderContentBorderBrush" Color="#34363C" />
+      <SolidColorBrush x:Key="UBBorderBrush" Color="#34363C" />
+      <SolidColorBrush x:Key="UBRowBorderBrush" Color="#2B2D32" />
+      <SolidColorBrush x:Key="UBControlBorderBrush" Color="#4A4D55" />
+      <SolidColorBrush x:Key="UBTextBrush" Color="#ECEDEF" />
+      <SolidColorBrush x:Key="UBSubtleTextBrush" Color="#A6AAB2" />
+      <SolidColorBrush x:Key="UBHoverBrush" Color="#14FFFFFF" />
+      <SolidColorBrush x:Key="UBBadgeBrush" Color="#34363C" />
+      <SolidColorBrush x:Key="UBBadgeTextBrush" Color="#DADCE0" />
+      <SolidColorBrush x:Key="UBWarningBrush" Color="#3A2C14" />
+      <SolidColorBrush x:Key="UBWarningTextBrush" Color="#F2C27A" />
+      <SolidColorBrush x:Key="UBSuccessBrush" Color="#1E3324" />
+      <SolidColorBrush x:Key="UBSuccessTextBrush" Color="#9BD3A8" />
+      <SolidColorBrush x:Key="UBErrorTextBrush" Color="#F2B8B5" />
+    </ResourceDictionary>
+  </ResourceDictionary.ThemeDictionaries>
+
+  <!-- Until the settings load, the accent is the default teal. -->
+  <SolidColorBrush x:Key="UBAccentBrush" Color="#1F7A69" />
+  <SolidColorBrush x:Key="UBAccentHoverBrush" Color="#1B6B5C" />
+  <SolidColorBrush x:Key="UBAccentPressedBrush" Color="#185D50" />
+  <SolidColorBrush x:Key="UBOnAccentBrush" Color="#FFFFFF" />
+  <SolidColorBrush x:Key="UBAccentSoftBrush" Color="#221F7A69" />
+  <SolidColorBrush x:Key="UBAccentTextBrush" Color="#1F7A69" />
+</ResourceDictionary>

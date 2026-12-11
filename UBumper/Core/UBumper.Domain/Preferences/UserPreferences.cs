@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace UBumper.Domain.Preferences;
 
 /// <summary>
@@ -15,6 +17,11 @@ public sealed record UserPreferences(
     bool StartAtLogin,
     bool NotifyAboutMinorReleases)
 {
+    /// <summary>
+    /// The accent colour U-Bumper starts with: a teal dark enough for white text on it.
+    /// </summary>
+    public const string DefaultAccentColour = "#1F7A69";
+
     /// <summary>
     /// The shortest poll interval allowed.
     /// </summary>
@@ -40,6 +47,26 @@ public sealed record UserPreferences(
         DefaultUpgradeMode: UpgradeMode.Quick,
         StartAtLogin: false,
         NotifyAboutMinorReleases: true);
+
+    /// <summary>
+    /// Gets the colour scheme of the windows. Follows the operating system unless set.
+    /// </summary>
+    public AppTheme Theme { get; init; } = AppTheme.System;
+
+    /// <summary>
+    /// Gets the accent colour of buttons, selections and links, as <c>#RRGGBB</c>.
+    /// </summary>
+    public string AccentColour { get; init; } = DefaultAccentColour;
+
+    /// <summary>
+    /// Gets whether a text is an accent colour U-Bumper can use: <c>#</c> followed by six hexadecimal digits.
+    /// </summary>
+    /// <param name="colour">The text to check.</param>
+    /// <returns><see langword="true"/> when the text is a <c>#RRGGBB</c> colour.</returns>
+    public static bool IsValidAccentColour([NotNullWhen(true)] string? colour)
+    {
+        return colour is { Length: 7 } && colour[0] == '#' && colour[1..].All(char.IsAsciiHexDigit);
+    }
 
     /// <summary>
     /// Gets whether a poll interval lies within <see cref="MinimumPollInterval"/> and <see cref="MaximumPollInterval"/>.

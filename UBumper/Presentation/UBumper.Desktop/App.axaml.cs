@@ -1,9 +1,13 @@
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Microsoft.Extensions.DependencyInjection;
+using UBumper.Abstractions.Handlers;
+using UBumper.Abstractions.Preferences.GetPreferences;
+using UBumper.Desktop.Services;
 using UBumper.Desktop.Tray;
 using UBumper.Desktop.ViewModels;
 using UBumper.Desktop.Views;
+using UBumper.Domain.Results;
 
 namespace UBumper.Desktop;
 
@@ -49,9 +53,25 @@ internal sealed partial class App : Avalonia.Application
                 };
                 trayIcon.Start(this);
                 popups.Start();
+                _ = ApplySavedAppearanceAsync();
             }
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    private async Task ApplySavedAppearanceAsync()
+    {
+        IAppearance appearance = _services.GetRequiredService<IAppearance>();
+        IRequestHandler<GetPreferencesRequest, GetPreferencesResponse> preferences =
+            _services.GetRequiredService<IRequestHandler<GetPreferencesRequest, GetPreferencesResponse>>();
+
+        // Until the settings are read the windows use the system theme and the default accent, which is also what
+        // a missing or unreadable settings file means.
+        OperationResult<GetPreferencesResponse> loaded = await preferences.HandleAsync(new GetPreferencesRequest(), CancellationToken.None);
+        if (loaded.IsSuccess)
+        {
+            appearance.Apply(loaded.Value.Preferences.Theme, loaded.Value.Preferences.AccentColour);
+        }
     }
 }

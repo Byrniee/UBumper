@@ -1,10 +1,10 @@
 using Moq;
 using UBumper.Abstractions.Updates.CheckForUpdates;
-using UBumper.Abstractions.Updates.SkipVersion;
 using UBumper.Abstractions.Updates.SnoozeUpdate;
 using UBumper.Desktop.Tests.TestSupport;
 using UBumper.Desktop.ViewModels;
 using UBumper.Domain.Results;
+using UBumper.Domain.Versions;
 using static UBumper.Desktop.Tests.TestSupport.TestData;
 
 namespace UBumper.Desktop.Tests.ViewModels;
@@ -15,7 +15,7 @@ public sealed class PatchNotificationViewModelTests
     private readonly PatchUpdate _update = Update("6000.3.30f1", "Alpha", "Beta");
 
     [Fact]
-    public async Task InstallCommand_StartsTheUpdateFlowAndCloses_WhenClicked()
+    public void OpenCommand_OpensTheMainWindowAtTheUpdateAndCloses_WhenClicked()
     {
         // Arrange
         PatchNotificationViewModel popup = _mocks.Factory.CreatePatch(_update);
@@ -23,20 +23,16 @@ public sealed class PatchNotificationViewModelTests
         popup.Closed += (_, e) => outcomes.Add(e.Outcome);
 
         // Act
-        await popup.InstallCommand.ExecuteAsync(null);
+        popup.OpenCommand.Execute(null);
 
         // Assert
-        _mocks.UpdateFlow.Verify(launcher => launcher.LaunchAsync(_update, It.IsAny<CancellationToken>()), Times.Once);
+        _mocks.MainWindow.Verify(launcher => launcher.Show(_update.Target, null), Times.Once);
         Assert.Equal([NotificationOutcome.Dismissed], outcomes);
         _mocks.Snooze.VerifyNoOtherCalls();
-        _mocks.Skip.VerifyNoOtherCalls();
     }
 
-    [Theory]
-    [InlineData(SnoozeDuration.OneHour)]
-    [InlineData(SnoozeDuration.Tonight)]
-    [InlineData(SnoozeDuration.Tomorrow)]
-    public async Task SnoozeCommand_CallsSnoozeUpdateAndResolves_WhenAChoiceIsPicked(SnoozeDuration duration)
+    [Fact]
+    public async Task RemindLaterCommand_SnoozesUntilTomorrowAndResolves_WhenClicked()
     {
         // Arrange
         PatchNotificationViewModel popup = _mocks.Factory.CreatePatch(_update);
@@ -44,60 +40,46 @@ public sealed class PatchNotificationViewModelTests
         popup.Closed += (_, e) => outcomes.Add(e.Outcome);
 
         // Act
-        await popup.SnoozeCommand.ExecuteAsync(duration);
+        await popup.RemindLaterCommand.ExecuteAsync(null);
 
         // Assert
-        _mocks.Snooze.Verify(handler => handler.HandleAsync(new SnoozeUpdateRequest(_update.Target, duration), It.IsAny<CancellationToken>()), Times.Once);
+        _mocks.Snooze.Verify(handler => handler.HandleAsync(new SnoozeUpdateRequest(_update.Target, SnoozeDuration.Tomorrow), It.IsAny<CancellationToken>()), Times.Once);
         Assert.Equal([NotificationOutcome.Resolved], outcomes);
+        _mocks.MainWindow.VerifyNoOtherCalls();
     }
 
     [Fact]
-    public async Task SkipCommand_CallsSkipVersionAndResolves_WhenClicked()
+    public async Task RemindLaterCommand_ShowsTheErrorAndStaysOpen_WhenTheSnoozeFails()
     {
         // Arrange
-        PatchNotificationViewModel popup = _mocks.Factory.CreatePatch(_update);
-        List<NotificationOutcome> outcomes = [];
-        popup.Closed += (_, e) => outcomes.Add(e.Outcome);
-
-        // Act
-        await popup.SkipCommand.ExecuteAsync(null);
-
-        // Assert
-        _mocks.Skip.Verify(handler => handler.HandleAsync(new SkipVersionRequest(_update.Target), It.IsAny<CancellationToken>()), Times.Once);
-        Assert.Equal([NotificationOutcome.Resolved], outcomes);
-    }
-
-    [Fact]
-    public async Task SkipCommand_ShowsTheErrorAndStaysOpen_WhenSkipVersionFails()
-    {
-        // Arrange
-        _mocks.Skip
-            .Setup(handler => handler.HandleAsync(It.IsAny<SkipVersionRequest>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(OperationResult<SkipVersionResponse>.Failure(ErrorKind.Failed, "disk full"));
+        _mocks.Snooze
+            .Setup(handler => handler.HandleAsync(It.IsAny<SnoozeUpdateRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(OperationResult<SnoozeUpdateResponse>.Failure(ErrorKind.Failed, "disk full"));
         PatchNotificationViewModel popup = _mocks.Factory.CreatePatch(_update);
         bool closed = false;
         popup.Closed += (_, _) => closed = true;
 
         // Act
-        await popup.SkipCommand.ExecuteAsync(null);
+        await popup.RemindLaterCommand.ExecuteAsync(null);
 
         // Assert
         Assert.False(closed);
-        Assert.Equal("Could not skip 6000.3.30f1: disk full", popup.ErrorMessage);
+        Assert.Equal("Could not snooze 6000.3.30f1: disk full", popup.ErrorMessage);
         Assert.False(popup.IsBusy);
     }
 
     [Fact]
-    public void OpenReleaseNotesCommand_OpensTheWhatsNewPage_WhenClicked()
+    public void Title_SaysTheVersionIsAvailable_WhenShown()
     {
         // Arrange
         PatchNotificationViewModel popup = _mocks.Factory.CreatePatch(_update);
 
         // Act
-        popup.OpenReleaseNotesCommand.Execute(null);
+        string title = popup.Title;
 
         // Assert
-        _mocks.UrlLauncher.Verify(launcher => launcher.Open(new Uri("https://unity.com/releases/editor/whats-new/6000.3.30f1")), Times.Once);
+        Assert.Equal("Unity 6000.3.30f1 is available", title);
+        Assert.Equal("2 of your projects use 6000.3", popup.Notification.ProjectCountText);
     }
 
     [Fact]
@@ -114,7 +96,6 @@ public sealed class PatchNotificationViewModelTests
         // Assert
         Assert.Equal([NotificationOutcome.Dismissed], outcomes);
         _mocks.Snooze.VerifyNoOtherCalls();
-        _mocks.Skip.VerifyNoOtherCalls();
-        _mocks.UpdateFlow.VerifyNoOtherCalls();
+        _mocks.MainWindow.Verify(launcher => launcher.Show(It.IsAny<EditorVersion?>(), It.IsAny<ReleaseLine?>()), Times.Never);
     }
 }

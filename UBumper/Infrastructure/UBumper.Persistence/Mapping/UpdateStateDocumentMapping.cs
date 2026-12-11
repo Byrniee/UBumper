@@ -43,6 +43,7 @@ internal static class UpdateStateDocumentMapping
             }
         }
 
-        return new UpdateState(skipped, snoozes, notified);
+        List<string> pinned = (document.PinnedProjects ?? []).Where(path => !string.IsNullOrWhiteSpace(path)).ToList();
+        return new UpdateState(skipped, snoozes, notified, pinned);
     }
 }

@@ -18,6 +18,7 @@
     <Project Path="Tests/UBumper.Desktop.Tests/UBumper.Desktop.Tests.csproj" />
     <Project Path="Tests/UBumper.Domain.Tests/UBumper.Domain.Tests.csproj" />
     <Project Path="Tests/UBumper.Persistence.Tests/UBumper.Persistence.Tests.csproj" />
+    <Project Path="Tests/UBumper.Platform.Tests/UBumper.Platform.Tests.csproj" />
     <Project Path="Tests/UBumper.Scheduling.Tests/UBumper.Scheduling.Tests.csproj" />
     <Project Path="Tests/UBumper.UnityCli.Tests/UBumper.UnityCli.Tests.csproj" />
   </Folder>

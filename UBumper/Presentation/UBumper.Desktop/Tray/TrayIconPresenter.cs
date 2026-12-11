@@ -37,7 +37,7 @@ internal sealed class TrayIconPresenter : IDisposable
     /// <param name="application">The application the icon belongs to.</param>
     public void Start(Avalonia.Application application)
     {
-        _trayIcon = new TrayIcon { Menu = _menu, IsVisible = true };
+        _trayIcon = new TrayIcon { Menu = _menu, IsVisible = true, Command = _viewModel.OpenMainWindowCommand };
         TrayIcon.SetIcons(application, [_trayIcon]);
         _viewModel.PropertyChanged += OnViewModelChanged;
         UpdateIcon();

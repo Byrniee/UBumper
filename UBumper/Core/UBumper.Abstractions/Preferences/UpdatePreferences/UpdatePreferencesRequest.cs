@@ -15,4 +15,15 @@ public sealed record UpdatePreferencesRequest(
     bool RemoveOldEditors,
     UpgradeMode DefaultUpgradeMode,
     bool StartAtLogin,
-    bool NotifyAboutMinorReleases);
+    bool NotifyAboutMinorReleases)
+{
+    /// <summary>
+    /// Gets the colour scheme of the windows.
+    /// </summary>
+    public AppTheme Theme { get; init; } = AppTheme.System;
+
+    /// <summary>
+    /// Gets the accent colour, as <c>#RRGGBB</c>.
+    /// </summary>
+    public string AccentColour { get; init; } = UserPreferences.DefaultAccentColour;
+}

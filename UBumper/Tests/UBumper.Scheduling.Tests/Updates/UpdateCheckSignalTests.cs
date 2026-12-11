@@ -62,4 +62,35 @@ public sealed class UpdateCheckSignalTests
         // Assert
         Assert.False(accepted);
     }
+
+    [Fact]
+    public async Task PollIntervalChanged_WakesTheRescheduleWaiter_WhenCalledTwice()
+    {
+        // Arrange
+        using UpdateCheckSignal signal = new();
+
+        // Act
+        signal.PollIntervalChanged();
+        signal.PollIntervalChanged();
+        await signal.WaitForRescheduleAsync(TestContext.Current.CancellationToken).WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        Task second = signal.WaitForRescheduleAsync(TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.False(second.IsCompleted);
+    }
+
+    [Fact]
+    public void PollIntervalChanged_DoesNothing_WhenStopped()
+    {
+        // Arrange
+        using UpdateCheckSignal signal = new();
+        signal.Stop();
+
+        // Act
+        signal.PollIntervalChanged();
+        Task waiting = signal.WaitForRescheduleAsync(TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.False(waiting.IsCompleted);
+    }
 }

@@ -1,0 +1,335 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:main="using:UBumper.Desktop.ViewModels.Main"
+        xmlns:vm="using:UBumper.Desktop.ViewModels"
+        xmlns:uf="using:UBumper.Desktop.ViewModels.UpdateFlow"
+        xmlns:snooze="using:UBumper.Abstractions.Updates.SnoozeUpdate"
+        x:Class="UBumper.Desktop.Views.MainWindow"
+        x:DataType="main:MainViewModel"
+        Title="U-Bumper"
+        Icon="avares://UBumper/Assets/tray.png"
+        Width="1020" Height="680" MinWidth="820" MinHeight="520"
+        WindowStartupLocation="CenterScreen">
+
+  <Window.DataTemplates>
+
+    <!-- A release line's page -->
+    <DataTemplate DataType="uf:UpdateViewModel">
+      <DockPanel>
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="28,24,28,16">
+          <StackPanel Spacing="6">
+            <TextBlock Classes="h1" Text="{Binding Title}" />
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <TextBlock Classes="subtle" Text="{Binding DetailText}" VerticalAlignment="Center" />
+              <TextBlock Classes="subtle" Text="·" VerticalAlignment="Center" />
+              <Button Classes="link" Content="Release notes" Command="{Binding OpenReleaseNotesCommand}" VerticalAlignment="Center" />
+            </StackPanel>
+          </StackPanel>
+          <Border Grid.Column="1" Classes="warning" VerticalAlignment="Top" IsVisible="{Binding !IsEditorInstalled}">
+            <TextBlock Text="{Binding EditorStatusText}" />
+          </Border>
+          <Border Grid.Column="1" Classes="success" VerticalAlignment="Top" IsVisible="{Binding IsEditorInstalled}">
+            <TextBlock Text="{Binding EditorStatusText}" />
+          </Border>
+        </Grid>
+
+        <!-- Footer while choosing -->
+        <Border DockPanel.Dock="Bottom" IsVisible="{Binding IsProjectsStep}" Padding="28,14"
+                Background="{DynamicResource UBFooterBrush}" BorderBrush="{DynamicResource UBBorderBrush}" BorderThickness="0,1,0,0">
+          <Grid ColumnDefinitions="*,Auto">
+            <CheckBox IsChecked="{Binding RemoveOldEditors}" IsVisible="{Binding ShowRemoveOld}" VerticalAlignment="Center" Margin="0,0,16,0">
+              <TextBlock Text="{Binding RemoveOldText}" TextWrapping="Wrap" FontSize="13" />
+            </CheckBox>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10">
+              <Button Classes="secondary" Content="Remind me later ▾" IsEnabled="{Binding !IsBusy}">
+                <Button.Flyout>
+                  <MenuFlyout Placement="TopEdgeAlignedRight">
+                    <MenuItem Header="In 1 hour" Command="{Binding SnoozeCommand}" CommandParameter="{x:Static snooze:SnoozeDuration.OneHour}" />
+                    <MenuItem Header="Tonight" Command="{Binding SnoozeCommand}" CommandParameter="{x:Static snooze:SnoozeDuration.Tonight}" />
+                    <MenuItem Header="Tomorrow" Command="{Binding SnoozeCommand}" CommandParameter="{x:Static snooze:SnoozeDuration.Tomorrow}" />
+                    <Separator />
+                    <MenuItem Header="Skip this version" Command="{Binding SkipCommand}" />
+                  </MenuFlyout>
+                </Button.Flyout>
+              </Button>
+              <Button Classes="primary" Content="{Binding PrimaryText}" Command="{Binding UpgradeCommand}" />
+            </StackPanel>
+          </Grid>
+        </Border>
+
+        <!-- Footer while installing, updating or done -->
+        <Border DockPanel.Dock="Bottom" IsVisible="{Binding !IsProjectsStep}" Padding="28,14"
+                Background="{DynamicResource UBFooterBrush}" BorderBrush="{DynamicResource UBBorderBrush}" BorderThickness="0,1,0,0">
+          <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+            <Button Classes="ghost" Content="Back to projects" Command="{Binding BackToProjectsCommand}" IsVisible="{Binding IsLicenceStep}" />
+            <Button Classes="ghost" Content="Back to projects" Command="{Binding BackToProjectsCommand}" IsVisible="{Binding CanRetryInstall}" />
+            <Button Classes="secondary" Content="Try again" Command="{Binding RetryInstallCommand}" IsVisible="{Binding CanRetryInstall}" />
+            <Button Classes="primary" Content="Accept and install" Command="{Binding AcceptLicencesCommand}" IsVisible="{Binding IsLicenceStep}" />
+            <Button Classes="secondary" Content="Cancel" Command="{Binding CancelCommand}" IsVisible="{Binding IsBusy}" IsEnabled="{Binding !IsCancelling}" />
+            <Button Classes="primary" Content="Done" Command="{Binding DoneCommand}" IsVisible="{Binding IsSummaryStep}" MinWidth="90" />
+          </StackPanel>
+        </Border>
+
+        <TextBlock DockPanel.Dock="Bottom" Classes="error" Margin="28,0,28,10" Text="{Binding ErrorMessage}"
+                   IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+        <Panel Margin="28,0,28,16">
+
+          <!-- Choose the projects -->
+          <ScrollViewer IsVisible="{Binding IsProjectsStep}" VerticalScrollBarVisibility="Auto">
+            <StackPanel Spacing="12">
+              <TextBlock Classes="subtle" Text="Loading projects…" IsVisible="{Binding IsBusy}" />
+              <Border Classes="card" Padding="16" IsVisible="{Binding AllPinned}">
+                <TextBlock TextWrapping="Wrap"
+                           Text="Every project on this line is pinned, so none is offered this update. Unpin a project below to update it, or skip this version." />
+              </Border>
+
+              <Border Classes="card" ClipToBounds="True" IsVisible="{Binding !AllPinned}">
+                <StackPanel>
+                  <Grid ColumnDefinitions="44,*,140,150,56" Height="38" Background="{DynamicResource UBPaneBrush}">
+                    <CheckBox Grid.Column="0" HorizontalAlignment="Center" IsChecked="{Binding AreAllSelected}"
+                              ToolTip.Tip="Select all" AutomationProperties.Name="Select all projects" />
+                    <TextBlock Grid.Column="1" Classes="subtle small" FontWeight="SemiBold" Text="Project" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="2" Classes="subtle small" FontWeight="SemiBold" Text="Now on" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="3" Classes="subtle small" FontWeight="SemiBold" Text="Update method" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="4" Classes="subtle small" FontWeight="SemiBold" Text="Pin" VerticalAlignment="Center" HorizontalAlignment="Center" />
+                  </Grid>
+                  <ItemsControl ItemsSource="{Binding Projects}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="uf:ProjectChoiceViewModel">
+                        <Border BorderBrush="{DynamicResource UBRowBorderBrush}" BorderThickness="0,1,0,0" MinHeight="48">
+                          <Grid ColumnDefinitions="44,*,140,150,56">
+                            <CheckBox Grid.Column="0" HorizontalAlignment="Center" IsChecked="{Binding IsSelected}" IsEnabled="{Binding CanSelect}"
+                                      AutomationProperties.Name="{Binding Title}" />
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,6,12,6">
+                              <TextBlock Text="{Binding Title}" FontWeight="Medium" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Path}" />
+                              <TextBlock Classes="small" Foreground="{DynamicResource UBWarningTextBrush}" IsVisible="{Binding IsOpen}"
+                                         Text="Open in Unity · close it to update" />
+                            </StackPanel>
+                            <TextBlock Grid.Column="2" Classes="subtle" Text="{Binding VersionText}" VerticalAlignment="Center" />
+                            <Border Grid.Column="3" Classes="segments" IsEnabled="{Binding IsChosen}">
+                              <StackPanel Orientation="Horizontal">
+                                <RadioButton Classes="segment" Content="Quick" IsChecked="{Binding IsQuick}"
+                                             ToolTip.Tip="Change the version file. Unity finishes the upgrade when you next open the project." />
+                                <Border Width="1" Background="{DynamicResource UBControlBorderBrush}" />
+                                <RadioButton Classes="segment" Content="Full" IsChecked="{Binding IsFull}"
+                                             ToolTip.Tip="Open the project in the new editor, without a window, so it upgrades now." />
+                              </StackPanel>
+                            </Border>
+                            <Button Grid.Column="4" Classes="ghost icon" HorizontalAlignment="Center"
+                                    Command="{Binding $parent[ItemsControl].((uf:UpdateViewModel)DataContext).PinCommand}"
+                                    CommandParameter="{Binding}"
+                                    ToolTip.Tip="Pin: keep this project on its editor and stop offering it patches"
+                                    AutomationProperties.Name="Pin project">
+                              <PathIcon Classes="pin" Foreground="{DynamicResource UBSubtleTextBrush}" />
+                            </Button>
+                          </Grid>
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </Border>
+
+              <TextBlock Classes="subtle small" TextWrapping="Wrap" IsVisible="{Binding !AllPinned}"
+                         Text="Quick changes the version file, and Unity finishes the upgrade when you next open the project. Full opens the project in the new editor, without a window, so it upgrades now." />
+              <Border Classes="warning" IsVisible="{Binding ShowFullNote}">
+                <TextBlock TextWrapping="Wrap"
+                           Text="Full: Unity's script updater may rewrite obsolete APIs in your scripts without asking. Commit your work to source control first, so you can see and undo what it changes." />
+              </Border>
+
+              <Expander IsVisible="{Binding HasPinned}" HorizontalAlignment="Stretch">
+                <Expander.Header>
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <PathIcon Classes="pin" Foreground="{DynamicResource UBSubtleTextBrush}" />
+                    <TextBlock Text="{Binding PinnedHeader}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Expander.Header>
+                <ItemsControl ItemsSource="{Binding PinnedProjects}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="uf:ProjectChoiceViewModel">
+                      <Grid ColumnDefinitions="*,140,Auto" MinHeight="40">
+                        <TextBlock Text="{Binding Title}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Path}" />
+                        <TextBlock Grid.Column="1" Classes="subtle" Text="{Binding VersionText}" VerticalAlignment="Center" />
+                        <Button Grid.Column="2" Classes="secondary" Content="Unpin"
+                                Command="{Binding $parent[ItemsControl].((uf:UpdateViewModel)DataContext).UnpinCommand}"
+                                CommandParameter="{Binding}" />
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </Expander>
+            </StackPanel>
+          </ScrollViewer>
+
+          <!-- Installing the editor -->
+          <StackPanel IsVisible="{Binding IsInstallStep}" Spacing="12" MaxWidth="560" HorizontalAlignment="Left">
+            <TextBlock Classes="h2" Text="Installing the new editor" />
+            <ProgressBar Minimum="0" Maximum="100" Value="{Binding InstallPercent}" IsIndeterminate="{Binding IsInstallIndeterminate}" Height="6" />
+            <TextBlock Text="{Binding InstallStatusText}" TextWrapping="Wrap" />
+            <TextBlock Classes="subtle small" TextWrapping="Wrap"
+                       Text="Your current editors are kept. Your operating system may ask for permission to install, and Unity Hub can show the install too. The projects you chose are updated as soon as it finishes." />
+          </StackPanel>
+
+          <!-- Licence terms -->
+          <StackPanel IsVisible="{Binding IsLicenceStep}" Spacing="12" MaxWidth="640" HorizontalAlignment="Left">
+            <TextBlock Classes="h2" Text="Some of your modules come with licence terms" />
+            <TextBlock TextWrapping="Wrap"
+                       Text="A module you have installed for this line (for example the Android SDK and NDK, OpenJDK or Visual Studio) asks you to accept its licence terms before it can be installed. U-Bumper never accepts them for you. Read the terms in Unity Hub or on the module publisher's site, and choose Accept and install only if you agree." />
+            <Border Classes="card" Padding="12">
+              <SelectableTextBlock Text="{Binding LicenceMessage}" TextWrapping="Wrap" FontSize="12" />
+            </Border>
+          </StackPanel>
+
+          <!-- Moving the projects -->
+          <DockPanel IsVisible="{Binding IsUpgradingStep}">
+            <TextBlock DockPanel.Dock="Top" Classes="h2" Text="Updating projects" Margin="0,0,0,12" />
+            <TextBlock DockPanel.Dock="Bottom" Classes="subtle" Margin="0,10,0,0" Text="{Binding UpgradeStatusText}"
+                       IsVisible="{Binding UpgradeStatusText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <Border Classes="card">
+              <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ItemsControl ItemsSource="{Binding Progress}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="uf:ProjectProgressViewModel">
+                      <Border BorderBrush="{DynamicResource UBRowBorderBrush}" BorderThickness="0,0,0,1" Padding="16,10">
+                        <StackPanel Spacing="2">
+                          <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Text="{Binding Title}" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Grid.Column="1" Classes="subtle" Text="{Binding StatusText}" Margin="12,0,0,0" />
+                          </Grid>
+                          <TextBlock Classes="subtle small" Text="{Binding Reason}" TextWrapping="Wrap"
+                                     IsVisible="{Binding Reason, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                        </StackPanel>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ScrollViewer>
+            </Border>
+          </DockPanel>
+
+          <!-- Summary -->
+          <ScrollViewer IsVisible="{Binding IsSummaryStep}" VerticalScrollBarVisibility="Auto">
+            <StackPanel Spacing="16" MaxWidth="720" HorizontalAlignment="Left">
+              <TextBlock Classes="h2" Text="Finished" />
+              <Border Classes="warning" IsVisible="{Binding WasCancelled}">
+                <TextBlock Text="The update was cancelled before every project was tried." TextWrapping="Wrap" />
+              </Border>
+              <StackPanel Spacing="4" IsVisible="{Binding HasUpgraded}">
+                <TextBlock Text="Updated" FontWeight="SemiBold" />
+                <ItemsControl ItemsSource="{Binding UpgradedLines}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="x:String">
+                      <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,2" />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+              <StackPanel Spacing="4" IsVisible="{Binding HasSkipped}">
+                <TextBlock Text="Skipped" FontWeight="SemiBold" />
+                <ItemsControl ItemsSource="{Binding SkippedLines}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="x:String">
+                      <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,2" />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+              <StackPanel Spacing="4" IsVisible="{Binding HasFailed}">
+                <TextBlock Text="Failed" FontWeight="SemiBold" Foreground="{DynamicResource UBErrorTextBrush}" />
+                <ItemsControl ItemsSource="{Binding FailedLines}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="x:String">
+                      <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,2" />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="Old editors" FontWeight="SemiBold" />
+                <ItemsControl ItemsSource="{Binding EditorLines}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="x:String">
+                      <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,2" />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </StackPanel>
+          </ScrollViewer>
+        </Panel>
+      </DockPanel>
+    </DataTemplate>
+
+    <!-- A new minor release -->
+    <DataTemplate DataType="vm:MinorNotificationViewModel">
+      <StackPanel Margin="28,24" Spacing="12" MaxWidth="640" HorizontalAlignment="Left">
+        <TextBlock Classes="h1" Text="{Binding Title}" />
+        <TextBlock Text="{Binding Notification.Detail}" TextWrapping="Wrap" />
+        <TextBlock Classes="subtle" TextWrapping="Wrap"
+                   Text="U-Bumper only moves projects between patches of the same line. To move a project to a new minor release, open it in the new editor from Unity Hub." />
+        <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,8,0,0">
+          <Button Classes="primary" Content="Got it" Command="{Binding AcknowledgeCommand}" />
+          <Button Classes="secondary" Content="Release notes" Command="{Binding OpenReleaseNotesCommand}" />
+        </StackPanel>
+        <TextBlock Classes="error" Text="{Binding ErrorMessage}" IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+      </StackPanel>
+    </DataTemplate>
+  </Window.DataTemplates>
+
+  <Grid ColumnDefinitions="248,*">
+
+    <!-- Sidebar -->
+    <Border Grid.Column="0" Background="{DynamicResource UBPaneBrush}" BorderBrush="{DynamicResource UBBorderBrush}" BorderThickness="0,0,1,0">
+      <DockPanel Margin="10,16,10,12">
+        <StackPanel DockPanel.Dock="Bottom" Spacing="6">
+          <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="10,0"
+                  Content="Settings" Command="{Binding OpenSettingsCommand}" />
+          <StackPanel Orientation="Horizontal" Spacing="6" Margin="10,2,10,0">
+            <TextBlock Classes="subtle small" Text="{Binding StatusText}" TextWrapping="Wrap" MaxWidth="150" VerticalAlignment="Center" />
+            <Button Classes="link" FontSize="12" Content="Check now" Command="{Binding CheckNowCommand}" VerticalAlignment="Center" />
+          </StackPanel>
+        </StackPanel>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+          <StackPanel Spacing="4">
+            <TextBlock Classes="caps" Text="UPDATES" Margin="10,4,10,4" />
+            <TextBlock Classes="subtle small" Text="Nothing to update" Margin="10,2" IsVisible="{Binding !Lines.Count}" />
+            <ListBox Classes="nav" ItemsSource="{Binding Lines}" SelectedItem="{Binding SelectedLine}">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="uf:UpdateViewModel">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="{Binding SidebarText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    <Border Grid.Column="1" Classes="badge" ToolTip.Tip="Projects that can be updated">
+                      <TextBlock Text="{Binding ProjectCount}" />
+                    </Border>
+                  </Grid>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+            <TextBlock Classes="caps" Text="NEWS" Margin="10,16,10,4" IsVisible="{Binding HasNews}" />
+            <ListBox Classes="nav" ItemsSource="{Binding News}" SelectedItem="{Binding SelectedNews}" IsVisible="{Binding HasNews}">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:MinorNotificationViewModel">
+                  <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </StackPanel>
+        </ScrollViewer>
+      </DockPanel>
+    </Border>
+
+    <!-- Page -->
+    <ContentControl Grid.Column="1" Content="{Binding CurrentPage}" IsVisible="{Binding !IsEmpty}" />
+
+    <!-- Nothing waiting -->
+    <StackPanel Grid.Column="1" IsVisible="{Binding IsEmpty}" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="10" MaxWidth="420">
+      <TextBlock Classes="h1" Text="You're up to date" HorizontalAlignment="Center" />
+      <TextBlock Classes="subtle" Text="{Binding StatusText}" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" />
+      <TextBlock Classes="subtle" TextWrapping="Wrap" TextAlignment="Center"
+                 Text="U-Bumper checks in the background and lets you know when a new patch comes out for an editor your projects use." />
+      <Button Classes="secondary" Content="Check now" Command="{Binding CheckNowCommand}" HorizontalAlignment="Center" Margin="0,6,0,0" />
+    </StackPanel>
+  </Grid>
+</Window>

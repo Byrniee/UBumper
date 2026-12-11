@@ -20,6 +20,10 @@ internal static class UpdatePreferencesRequestMapping
             request.RemoveOldEditors,
             request.DefaultUpgradeMode,
             request.StartAtLogin,
-            request.NotifyAboutMinorReleases);
+            request.NotifyAboutMinorReleases)
+        {
+            Theme = request.Theme,
+            AccentColour = request.AccentColour,
+        };
     }
 }

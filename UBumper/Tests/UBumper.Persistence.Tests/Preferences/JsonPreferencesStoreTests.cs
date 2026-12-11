@@ -119,6 +119,37 @@ public sealed class JsonPreferencesStoreTests : IDisposable
         Assert.Contains("\"pollInterval\": \"06:00:00\"", json, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task LoadAsync_ReturnsTheSavedThemeAndAccent_WhenTheyWereSaved()
+    {
+        // Arrange
+        UserPreferences saved = UserPreferences.Default with { Theme = AppTheme.Dark, AccentColour = "#4F46E5" };
+        await CreateStore().SaveAsync(saved, Token);
+
+        // Act
+        OperationResult<UserPreferences> result = await CreateStore().LoadAsync(Token);
+
+        // Assert
+        Assert.True(result.IsSuccess);
+        Assert.Equal(AppTheme.Dark, result.Value.Theme);
+        Assert.Equal("#4F46E5", result.Value.AccentColour);
+    }
+
+    [Fact]
+    public async Task LoadAsync_UsesTheDefaultThemeAndAccent_WhenTheFileHasBadValues()
+    {
+        // Arrange
+        await File.WriteAllTextAsync(FilePath, """{ "theme": "Purple", "accentColour": "teal" }""", Token);
+
+        // Act
+        OperationResult<UserPreferences> result = await CreateStore().LoadAsync(Token);
+
+        // Assert
+        Assert.True(result.IsSuccess);
+        Assert.Equal(AppTheme.System, result.Value.Theme);
+        Assert.Equal(UserPreferences.DefaultAccentColour, result.Value.AccentColour);
+    }
+
     private JsonPreferencesStore CreateStore()
     {
         return new JsonPreferencesStore(_folder.AppData, _logger.Object);

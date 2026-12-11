@@ -18,5 +18,9 @@ internal sealed class UpdatePreferencesValidator : AbstractValidator<UpdatePrefe
             .InclusiveBetween(UserPreferences.MinimumPollInterval, UserPreferences.MaximumPollInterval)
             .WithMessage("Check for updates at least every 7 days and at most every hour.");
         RuleFor(request => request.DefaultUpgradeMode).IsInEnum().WithMessage("Unknown upgrade mode.");
+        RuleFor(request => request.Theme).IsInEnum().WithMessage("Unknown theme.");
+        RuleFor(request => request.AccentColour)
+            .Must(UserPreferences.IsValidAccentColour)
+            .WithMessage("The accent colour must be # followed by six hexadecimal digits, such as #1F7A69.");
     }
 }

@@ -31,4 +31,33 @@ public sealed class UserPreferencesTests
         // Assert
         Assert.Equal(expected, valid);
     }
+
+    [Theory]
+    [InlineData("#1F7A69", true)]
+    [InlineData("#abcdef", true)]
+    [InlineData("1F7A69", false)]
+    [InlineData("#1F7A6", false)]
+    [InlineData("#1F7A69FF", false)]
+    [InlineData("#GGGGGG", false)]
+    [InlineData("", false)]
+    [InlineData(null, false)]
+    public void IsValidAccentColour_AcceptsOnlyHashAndSixHexDigits_WhenChecked(string? colour, bool expected)
+    {
+        // Act
+        bool valid = UserPreferences.IsValidAccentColour(colour);
+
+        // Assert
+        Assert.Equal(expected, valid);
+    }
+
+    [Fact]
+    public void Default_FollowsTheSystemThemeWithTheTealAccent_WhenNothingIsSet()
+    {
+        // Act
+        UserPreferences defaults = UserPreferences.Default;
+
+        // Assert
+        Assert.Equal(AppTheme.System, defaults.Theme);
+        Assert.Equal("#1F7A69", defaults.AccentColour);
+    }
 }

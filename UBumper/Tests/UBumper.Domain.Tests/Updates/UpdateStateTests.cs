@@ -63,4 +63,74 @@ public sealed class UpdateStateTests
         Assert.Single(state.NotifiedMinorReleases);
         Assert.False(UpdateState.Empty.WasNotified(new ReleaseLine(6000, 7)));
     }
+
+    [Fact]
+    public void WithoutSkipped_OffersTheVersionAgain_WhenItWasSkipped()
+    {
+        // Arrange
+        EditorVersion other = EditorVersion.Parse("2022.3.62f3");
+        UpdateState state = UpdateState.Empty.WithSkipped(Target).WithSkipped(other);
+
+        // Act
+        UpdateState changed = state.WithoutSkipped(Target);
+
+        // Assert
+        Assert.False(changed.IsSkipped(Target));
+        Assert.True(changed.IsSkipped(other));
+        Assert.True(state.IsSkipped(Target));
+    }
+
+    [Fact]
+    public void WithoutSnooze_EndsOnlyThatSnooze_WhenSeveralAreSnoozed()
+    {
+        // Arrange
+        EditorVersion other = EditorVersion.Parse("2022.3.62f3");
+        UpdateState state = UpdateState.Empty
+            .WithSnooze(Target, Now.AddHours(1), Now)
+            .WithSnooze(other, Now.AddHours(2), Now);
+
+        // Act
+        UpdateState changed = state.WithoutSnooze(Target);
+
+        // Assert
+        Assert.False(changed.IsSnoozed(Target, Now));
+        Assert.True(changed.IsSnoozed(other, Now));
+        Assert.True(state.IsSnoozed(Target, Now));
+    }
+
+    [Fact]
+    public void WithPinned_PinsAndUnpinsAProject_WhenCalled()
+    {
+        // Arrange
+        UpdateState state = UpdateState.Empty;
+
+        // Act
+        UpdateState pinned = state.WithPinned("C:/Projects/Racer", true);
+        UpdateState unpinned = pinned.WithPinned("C:/Projects/Racer", false);
+
+        // Assert
+        Assert.True(pinned.IsPinned("C:/Projects/Racer"));
+        Assert.False(pinned.IsPinned("C:/Projects/Other"));
+        Assert.False(unpinned.IsPinned("C:/Projects/Racer"));
+        Assert.False(state.IsPinned("C:/Projects/Racer"));
+    }
+
+    [Fact]
+    public void WithSkipped_KeepsThePins_WhenAVersionIsSkipped()
+    {
+        // Arrange
+        DateTimeOffset now = new(2026, 12, 10, 12, 0, 0, TimeSpan.Zero);
+        UpdateState state = UpdateState.Empty.WithPinned("C:/Projects/Racer", true);
+
+        // Act
+        UpdateState changed = state
+            .WithSkipped(EditorVersion.Parse("6000.3.30f1"))
+            .WithSnooze(EditorVersion.Parse("2022.3.62f3"), now.AddHours(1), now)
+            .WithNotifiedMinorRelease(new ReleaseLine(6000, 7))
+            .WithoutSkipped(EditorVersion.Parse("6000.3.30f1"))
+            .WithoutSnooze(EditorVersion.Parse("2022.3.62f3"));
+
+        // Assert
+        Assert.Equal(["C:/Projects/Racer"], changed.PinnedProjects);
+    }
 }

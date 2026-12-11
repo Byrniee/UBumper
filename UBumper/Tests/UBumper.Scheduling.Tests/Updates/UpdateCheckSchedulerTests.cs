@@ -282,4 +282,49 @@ public sealed class UpdateCheckSchedulerTests
         Assert.Equal("boom", failed.Error?.Message);
         await harness.StopAsync();
     }
+
+    [Fact]
+    public async Task PollIntervalChanged_MovesTheNextCheck_WhenTheNewIntervalIsShorter()
+    {
+        // Arrange
+        using SchedulerHarness harness = new();
+        harness.PollInterval = TimeSpan.FromHours(6);
+        ObservedEvent first = await harness.RunFirstCheckAsync();
+        DateTimeOffset checkedAt = first.At!.Value - TimeSpan.FromHours(6);
+        harness.Time.Advance(TimeSpan.FromMinutes(30));
+        harness.PollInterval = TimeSpan.FromHours(1);
+
+        // Act
+        harness.Signal.PollIntervalChanged();
+        ObservedEvent rescheduled = await harness.Observer.NextAsync(ObservedEventKind.Scheduled);
+        harness.Time.Advance(TimeSpan.FromMinutes(30));
+        await harness.Observer.NextAsync(ObservedEventKind.Started);
+        await harness.Observer.NextAsync(ObservedEventKind.Completed);
+
+        // Assert
+        Assert.Equal(checkedAt + TimeSpan.FromHours(1), rescheduled.At);
+        harness.VerifyChecks(2);
+        await harness.StopAsync();
+    }
+
+    [Fact]
+    public async Task PollIntervalChanged_ChecksAtOnce_WhenTheNewIntervalHasAlreadyPassed()
+    {
+        // Arrange
+        using SchedulerHarness harness = new();
+        harness.PollInterval = TimeSpan.FromHours(6);
+        await harness.RunFirstCheckAsync();
+        harness.Time.Advance(TimeSpan.FromHours(2));
+        harness.PollInterval = TimeSpan.FromHours(1);
+
+        // Act
+        harness.Signal.PollIntervalChanged();
+        await harness.Observer.NextAsync(ObservedEventKind.Scheduled);
+        await harness.Observer.NextAsync(ObservedEventKind.Started);
+        await harness.Observer.NextAsync(ObservedEventKind.Completed);
+
+        // Assert
+        harness.VerifyChecks(2);
+        await harness.StopAsync();
+    }
 }

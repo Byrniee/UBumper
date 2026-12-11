@@ -1,0 +1,194 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:UBumper.Desktop.ViewModels.Settings"
+        xmlns:theming="using:UBumper.Desktop.Theming"
+        x:Class="UBumper.Desktop.Views.SettingsWindow"
+        x:DataType="vm:SettingsViewModel"
+        Title="U-Bumper settings"
+        Icon="avares://UBumper/Assets/tray.png"
+        Width="600"
+        MinWidth="480"
+        Height="720"
+        MinHeight="420"
+        CanResize="True"
+        WindowStartupLocation="CenterScreen">
+  <Window.Styles>
+    <Style Selector="TextBlock.section">
+      <Setter Property="FontSize" Value="16" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Margin" Value="0,0,0,2" />
+    </Style>
+    <Style Selector="TextBlock.note">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Foreground" Value="{DynamicResource UBSubtleTextBrush}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="Border.card">
+      <Setter Property="Padding" Value="16,14" />
+    </Style>
+  </Window.Styles>
+
+  <DockPanel>
+    <!-- Error line and buttons -->
+    <Border DockPanel.Dock="Bottom" Padding="20,12" Background="{DynamicResource UBFooterBrush}"
+            BorderBrush="{DynamicResource UBBorderBrush}" BorderThickness="0,1,0,0">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="10">
+          <Button Classes="secondary" Content="Cancel" Command="{Binding CancelCommand}" MinWidth="84" IsCancel="True" />
+          <Button Classes="primary" Content="Save" Command="{Binding SaveCommand}" MinWidth="84" IsDefault="True" />
+        </StackPanel>
+        <TextBlock Classes="error" Text="{Binding ErrorMessage}" VerticalAlignment="Center" Margin="0,0,12,0"
+                   IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+      </DockPanel>
+    </Border>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+      <StackPanel Spacing="14" Margin="20,18,20,20">
+
+        <!-- Appearance -->
+        <Border Classes="card">
+          <StackPanel Spacing="10">
+            <TextBlock Classes="section" Text="Appearance" />
+            <Grid ColumnDefinitions="120,*" RowDefinitions="Auto,12,Auto">
+              <TextBlock Grid.Row="0" Text="Theme" VerticalAlignment="Center" />
+              <Border Grid.Row="0" Grid.Column="1" Classes="segments" IsEnabled="{Binding IsLoaded}">
+                <StackPanel Orientation="Horizontal">
+                  <RadioButton Classes="segment" GroupName="Theme" Content="System" IsChecked="{Binding IsSystemTheme}"
+                               ToolTip.Tip="Follow your operating system's light or dark setting" />
+                  <Border Width="1" Background="{DynamicResource UBControlBorderBrush}" />
+                  <RadioButton Classes="segment" GroupName="Theme" Content="Light" IsChecked="{Binding IsLightTheme}" />
+                  <Border Width="1" Background="{DynamicResource UBControlBorderBrush}" />
+                  <RadioButton Classes="segment" GroupName="Theme" Content="Dark" IsChecked="{Binding IsDarkTheme}" />
+                </StackPanel>
+              </Border>
+              <TextBlock Grid.Row="2" Text="Accent colour" VerticalAlignment="Center" />
+              <ListBox Grid.Row="2" Grid.Column="1" Classes="swatches" ItemsSource="{Binding AccentOptions}"
+                       SelectedItem="{Binding SelectedAccent}" IsEnabled="{Binding IsLoaded}"
+                       AutomationProperties.Name="Accent colour">
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="theming:AccentOption">
+                    <Border Width="26" Height="26" CornerRadius="13" Background="{Binding Brush}"
+                            ToolTip.Tip="{Binding Name}" AutomationProperties.Name="{Binding Name}" />
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </Grid>
+            <TextBlock Classes="note" Text="Changes show straight away. Cancel puts the old look back." />
+          </StackPanel>
+        </Border>
+
+        <!-- Checking -->
+        <Border Classes="card">
+          <StackPanel Spacing="10">
+            <TextBlock Classes="section" Text="Checking" />
+            <Grid ColumnDefinitions="Auto,*">
+              <TextBlock Grid.Column="0" Text="Check for updates" VerticalAlignment="Center" Margin="0,0,12,0" />
+              <ComboBox Grid.Column="1" ItemsSource="{Binding PollIntervals}" SelectedItem="{Binding SelectedPollInterval}"
+                        MinWidth="180" IsEnabled="{Binding IsLoaded}">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="vm:PollIntervalOption">
+                    <TextBlock Text="{Binding Label}" />
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+            </Grid>
+            <CheckBox IsChecked="{Binding NotifyAboutMinorReleases}" IsEnabled="{Binding IsLoaded}"
+                      Content="Tell me when a new minor release (such as 6000.4) comes out" />
+          </StackPanel>
+        </Border>
+
+        <!-- Updating -->
+        <Border Classes="card">
+          <StackPanel Spacing="10">
+            <TextBlock Classes="section" Text="Updating" />
+            <Grid ColumnDefinitions="Auto,*">
+              <TextBlock Grid.Column="0" Text="Default update method" VerticalAlignment="Center" Margin="0,0,12,0" />
+              <ComboBox Grid.Column="1" SelectedIndex="{Binding UpgradeModeIndex}" MinWidth="180" IsEnabled="{Binding IsLoaded}">
+                <ComboBoxItem Content="Quick" />
+                <ComboBoxItem Content="Full" />
+              </ComboBox>
+            </Grid>
+            <TextBlock Classes="note"
+                       Text="Quick changes the version file, and Unity finishes the upgrade when you next open the project. Full opens the project in the new editor, without a window, so it upgrades now." />
+            <CheckBox IsChecked="{Binding RemoveOldEditors}" IsEnabled="{Binding IsLoaded}"
+                      Content="Remove the old editor once no project uses it" />
+          </StackPanel>
+        </Border>
+
+        <!-- System -->
+        <Border Classes="card">
+          <StackPanel Spacing="10">
+            <TextBlock Classes="section" Text="System" />
+            <CheckBox IsChecked="{Binding StartAtLogin}" IsEnabled="{Binding IsLoaded}" Content="Start U-Bumper when I log in" />
+            <TextBlock Classes="note" Text="{Binding StartAtLoginNote}" />
+          </StackPanel>
+        </Border>
+
+        <!-- Hidden updates and pinned projects -->
+        <Border Classes="card">
+          <StackPanel Spacing="10">
+            <TextBlock Classes="section" Text="Skipped and snoozed" />
+            <TextBlock Classes="note" Text="Restore offers a version again at once and starts a check." />
+            <TextBlock Classes="subtle" Text="Nothing is skipped or snoozed." IsVisible="{Binding HasNoHiddenUpdates}" />
+            <TextBlock Classes="error" Text="{Binding HiddenUpdatesError}"
+                       IsVisible="{Binding HiddenUpdatesError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <ItemsControl x:Name="HiddenList" ItemsSource="{Binding HiddenUpdates}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:HiddenUpdateViewModel">
+                  <Grid ColumnDefinitions="*,Auto" Margin="0,3">
+                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding VersionText}" FontWeight="SemiBold" />
+                      <TextBlock Classes="note" Text="{Binding Description}" />
+                    </StackPanel>
+                    <Button Grid.Column="1" Classes="secondary" Content="Restore" VerticalAlignment="Center"
+                            Command="{Binding #HiddenList.((vm:SettingsViewModel)DataContext).RestoreCommand}"
+                            CommandParameter="{Binding}" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <TextBlock Classes="section" Text="Pinned projects" Margin="0,8,0,2" />
+            <TextBlock Classes="note" Text="A pinned project stays on its editor and is never offered a patch. Pin a project from the main window." />
+            <TextBlock Classes="subtle" Text="No project is pinned." IsVisible="{Binding HasNoPinnedProjects}" />
+            <ItemsControl x:Name="PinnedList" ItemsSource="{Binding PinnedProjects}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:PinnedProjectViewModel">
+                  <Grid ColumnDefinitions="*,Auto" Margin="0,3">
+                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                      <TextBlock Classes="note" Text="{Binding ProjectPath}" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <Button Grid.Column="1" Classes="secondary" Content="Unpin" VerticalAlignment="Center"
+                            Command="{Binding #PinnedList.((vm:SettingsViewModel)DataContext).UnpinCommand}"
+                            CommandParameter="{Binding}" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+
+        <!-- About -->
+        <Border Classes="card">
+          <StackPanel Spacing="10">
+            <TextBlock Classes="section" Text="About" />
+            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto">
+              <TextBlock Grid.Row="0" Grid.Column="0" Classes="subtle" Text="U-Bumper" Margin="0,0,16,4" />
+              <SelectableTextBlock Grid.Row="0" Grid.Column="1" Text="{Binding AppVersion}" Margin="0,0,0,4" />
+              <TextBlock Grid.Row="1" Grid.Column="0" Classes="subtle" Text="Unity CLI" Margin="0,0,16,4" />
+              <SelectableTextBlock Grid.Row="1" Grid.Column="1" Text="{Binding CliStatusText}" TextWrapping="Wrap" Margin="0,0,0,4" />
+              <TextBlock Grid.Row="2" Grid.Column="0" Classes="subtle" Text="Data folder" Margin="0,0,16,0" VerticalAlignment="Top" />
+              <SelectableTextBlock Grid.Row="2" Grid.Column="1" Text="{Binding DataFolderPath}" TextWrapping="Wrap" />
+            </Grid>
+            <WrapPanel Orientation="Horizontal" ItemSpacing="8" LineSpacing="8">
+              <Button Classes="secondary" Content="Open data folder" Command="{Binding OpenDataFolderCommand}" />
+              <Button Classes="secondary" Content="GitHub" Command="{Binding OpenRepositoryCommand}" />
+              <Button Classes="secondary" Content="README" Command="{Binding OpenReadmeCommand}" />
+            </WrapPanel>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</Window>

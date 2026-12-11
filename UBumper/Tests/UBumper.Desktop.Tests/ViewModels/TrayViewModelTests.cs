@@ -4,6 +4,7 @@ using UBumper.Abstractions.Updates.CheckForUpdates;
 using UBumper.Abstractions.Updates.SnoozeUpdate;
 using UBumper.Desktop.Tests.TestSupport;
 using UBumper.Desktop.ViewModels;
+using UBumper.Desktop.ViewModels.Main;
 using UBumper.Domain.Results;
 using static UBumper.Desktop.Tests.TestSupport.TestData;
 
@@ -137,8 +138,9 @@ public sealed class TrayViewModelTests
                 "Unity 6000.3.30f1: 2 projects",
                 "Unity 6000.5 is available",
                 string.Empty,
+                "Open U-Bumper",
                 "Check now",
-                "Settings… (coming soon)",
+                "Settings…",
                 string.Empty,
                 "Quit U-Bumper",
             ],
@@ -148,15 +150,18 @@ public sealed class TrayViewModelTests
     }
 
     [Fact]
-    public void MenuEntries_DisableSettingsWithAComingSoonTip_WhenBuilt()
+    public void OpenSettings_LaunchesTheSettingsWindow_WhenSettingsIsClicked()
     {
-        // Act
+        // Arrange
         TrayViewModel tray = _mocks.CreateTray();
+        MenuEntry settings = Entry(tray, "Settings…");
+
+        // Act
+        settings.Command!.Execute(null);
 
         // Assert
-        MenuEntry settings = Entry(tray, "Settings… (coming soon)");
-        Assert.False(settings.IsEnabled);
-        Assert.Equal("Coming soon", settings.ToolTip);
+        Assert.True(settings.IsEnabled);
+        _mocks.Settings.Verify(launcher => launcher.Launch(), Times.Once);
     }
 
     [Fact]
@@ -283,7 +288,7 @@ public sealed class TrayViewModelTests
         PatchNotificationViewModel popup = Assert.IsType<PatchNotificationViewModel>(tray.Notifications.Current);
 
         // Act
-        await popup.SnoozeCommand.ExecuteAsync(SnoozeDuration.Tomorrow);
+        await popup.RemindLaterCommand.ExecuteAsync(null);
 
         // Assert
         Assert.Null(tray.Notifications.Current);
@@ -293,7 +298,7 @@ public sealed class TrayViewModelTests
     }
 
     [Fact]
-    public void ShowUpdateCommand_ShowsThatUpdatesPopupFirst_WhenAnotherPopupIsOnScreen()
+    public void ShowUpdateCommand_OpensTheMainWindowAtThatLine_WhenItsMenuItemIsClicked()
     {
         // Arrange
         TrayViewModel tray = _mocks.CreateTray();
@@ -304,8 +309,52 @@ public sealed class TrayViewModelTests
         Entry(tray, "Unity 2022.3.62f3: 1 project").Command!.Execute(second);
 
         // Assert
-        Assert.Equal("patch:2022.3.62f3", tray.Notifications.Current?.Key);
-        Assert.Equal(["patch:6000.3.30f1"], tray.Notifications.Waiting.Select(notification => notification.Key));
+        _mocks.MainWindow.Verify(launcher => launcher.Show(second.Target, null), Times.Once);
+    }
+
+    [Fact]
+    public void ShowMinorNoticeCommand_OpensTheMainWindowAtThatRelease_WhenItsMenuItemIsClicked()
+    {
+        // Arrange
+        TrayViewModel tray = _mocks.CreateTray();
+        MinorReleaseNotice minor = Minor("6000.5.1f1");
+        tray.CheckCompleted(Response([], [minor]), CheckedAt);
+
+        // Act
+        Entry(tray, "Unity 6000.5 is available").Command!.Execute(minor);
+
+        // Assert
+        _mocks.MainWindow.Verify(launcher => launcher.Show(null, minor.Line), Times.Once);
+    }
+
+    [Fact]
+    public void OpenMainWindowCommand_OpensTheMainWindow_WhenOpenUBumperIsClicked()
+    {
+        // Arrange
+        TrayViewModel tray = _mocks.CreateTray();
+
+        // Act
+        Entry(tray, "Open U-Bumper").Command!.Execute(null);
+
+        // Assert
+        _mocks.MainWindow.Verify(launcher => launcher.Show(null, null), Times.Once);
+    }
+
+    [Fact]
+    public void CheckCompleted_PassesTheUpdatesToTheMainWindow_WhenTheCheckFinishes()
+    {
+        // Arrange
+        TrayViewModel tray = _mocks.CreateTray();
+        PatchUpdate update = Update("6000.3.30f1", "Alpha");
+
+        // Act
+        tray.CheckCompleted(Response([update]), CheckedAt);
+
+        // Assert
+        _mocks.MainWindow.Verify(
+            launcher => launcher.Refresh(It.Is<UpdatesSnapshot>(snapshot =>
+                snapshot.Updates.SequenceEqual(new[] { update }) && snapshot.CheckedAt == CheckedAt && !snapshot.IsChecking)),
+            Times.AtLeastOnce);
     }
 
     private static MenuEntry Entry(TrayViewModel tray, string header)

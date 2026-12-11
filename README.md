@@ -7,36 +7,50 @@ Unity patch releases are full editor downloads, they aren't announced clearly, a
 - notifies you when a new patch is out for a Major.Minor line one of your projects uses (new minor releases get a notice only);
 - installs the new patch for you, and optionally removes the old editor once no project needs it;
 - lets you pick which projects to move, either **Quick** (rewrites `ProjectVersion.txt`) or **Full** (opens the editor headless so it upgrades the project, then closes);
-- has **Remind me later** and **Skip this version**.
+- has **Remind me later**, **Skip this version**, and pins for projects that should stay where they are.
 
-> **Status:** early development. The tray icon checks for updates in the background and shows a popup for each one; **Update** installs the patch and moves the projects you choose. The settings window and start at login come next, then packaging.
+> **Status:** early development. The tray icon checks for updates in the background and shows a short notification for each one; **Open** takes you to the U-Bumper window, where you choose the projects to move, install the patch and move them. **Settings…** edits every setting, including a light or dark theme and the accent colour. Packaging comes next.
 
 ## The tray icon
 
-U-Bumper checks a few seconds after it starts, then every **Check for updates every** interval (6 hours by default). **Check now** in the menu runs a check straight away; checks never overlap. The menu shows:
+U-Bumper checks a few seconds after it starts, then at the **Check for updates** interval (6 hours by default). **Check now** in the menu runs a check straight away; checks never overlap. The menu shows:
 
 - a status line: checking, up to date (with the time of the last check), how many updates are waiting, Unity CLI not found or too old, or that the last check failed (with the reason underneath);
-- one item per waiting update and per minor-release notice, which reopens its popup;
-- **Check now**, **Settings…** (coming soon) and **Quit U-Bumper**;
+- one item per waiting update and per minor-release notice, which opens the U-Bumper window at it;
+- **Open U-Bumper**, **Check now**, **Settings…** and **Quit U-Bumper**;
 - **How to install the Unity CLI…** when the CLI is missing or older than 1.3.
 
-The icon gets an orange dot while updates are waiting.
+The icon gets an orange dot while updates are waiting. Clicking the icon opens the U-Bumper window.
 
-Each update gets a small popup next to the tray: bottom-right on Windows and Linux (or the corner nearest the task bar or panel if it is elsewhere), top-right on macOS. It names the new version, its release line, the projects behind it and its release date, with **Update**, **Remind me later ▾** (1 hour, tonight, tomorrow), **Skip this version** and **Release notes** (Unity's "What's new" page). A new minor release gets a shorter popup with **Release notes** and **OK**, once. Only one popup is on screen at a time; the rest wait their turn. Closing a popup with ✕ hides it until the next check.
+Each update gets a small notification next to the tray: bottom-right on Windows and Linux (or the corner nearest the task bar or panel if it is elsewhere), top-right on macOS. It says only which version is out and how many of your projects use its line ("Unity 6000.3.30f1 is available", "4 of your projects use 6000.3"), with **Open** (the U-Bumper window at that update) and **Remind me later** (until 09:00 tomorrow). A new minor release gets a shorter notification with **Release notes** and **Got it**, once. Only one notification is on screen at a time; the rest wait their turn. Closing one with ✕ hides it until the next check.
 
 Only one copy of U-Bumper runs at a time: a second launch exits straight away (it holds `ubumper.lock` in the app-data folder).
 
-## The Update window
+## The U-Bumper window
 
-**Update** in a popup opens the Update window. Only one is open at a time: choosing **Update** for another line while one is open brings the open window to the front. It has four steps:
+The window has a sidebar on the left and the selected item on the right. Only one is open at a time; opening it again brings it to the front.
 
-1. **Install.** Installs the new patch beside your current editors, carrying the modules of the newest installed editor of the line over (`unity editors upgrade`). The bar shows the download percentage; the installers that follow report no progress, so it then shows which item is installing. Windows may ask for permission to install. **Cancel** stops the install. This step is skipped when the patch is installed already.
-   - Some modules (Android SDK and NDK, OpenJDK, Visual Studio) ask you to accept their licence terms. U-Bumper never accepts them for you: if the CLI refuses to go on without them, the window shows what it said and installs with the terms accepted only when you choose **Accept and install**.
-2. **Projects.** A checklist of the projects behind the new patch, all ticked, each with **Quick** or **Full** (your default upgrade mode to start with). A project open in Unity is shown but cannot be ticked. When a ticked project is set to Full, a note says that Unity's script updater may rewrite obsolete APIs in your scripts, and that committing first is wise.
-3. **Upgrading.** The projects are moved one at a time, each with its status. A project that is open in Unity by then is skipped; one failure does not stop the rest. **Cancel** stops after the current project: a move that has started is always finished.
-4. **Summary.** What was updated, skipped and failed (with the reasons), and whether each old editor was removed or, if not, why. **Done** closes the window and runs a new check so the tray catches up.
+- **Updates** lists one entry per release line with a waiting patch, such as `6000.3 → 30f1`, with the number of projects behind it.
+- **News** lists minor-release notices. Each has **Release notes** and **Got it**, which hides it for good.
+- At the bottom: **Settings**, the status of the last check and **Check now**.
+- With nothing waiting, it says you're up to date.
 
-An old editor is removed only when **Remove the old editor once no project uses it** is on, and only when nothing needs it any more: never the new version, never the Unity CLI's default editor, never a version a running editor uses, and never a version any registered project still records in its own `ProjectVersion.txt` (Unity Hub's own list can be out of date after a Quick move). A project whose folder cannot be read counts with the version Unity Hub lists, so the editor is kept. If any of this cannot be checked, the editor is kept.
+An update's page shows the new version, its release date, **Release notes** and whether the patch is installed yet. Below that is a table of the projects behind it, all ticked, one row each with the version it is on now, **Quick** or **Full** (your default upgrade mode to start with) and a pin. Projects on different patches of the line are listed together, each with its own version: with two projects on `6000.3.25f1`, two on `6000.3.27f2` and `6000.3.30f1` out, there is one entry with four rows.
+
+- A project open in Unity is shown but cannot be ticked.
+- When a ticked project is set to Full, a note says that Unity's script updater may rewrite obsolete APIs in your scripts, and that committing first is wise.
+- **Pin** keeps a project where it is: it is not offered this patch or later ones of the line until you unpin it. Pinned projects are listed under the table (and in Settings) with **Unpin**. A line whose projects are all pinned is not offered.
+- When **Remove old editors** is on in Settings, a box under the table names the versions the ticked projects move off, such as "Remove Unity 6000.3.25f1 and 6000.3.27f2 once no project uses them". Untick it to keep them this time.
+- **Remind me later ▾** (in 1 hour, tonight, tomorrow, or skip this version) hides the update.
+
+The main button reads **Install and update 4 projects** (or **Update 4 projects** when the patch is installed already). It then:
+
+1. **Installs** the new patch beside your current editors, carrying the modules of the newest installed editor of the line over (`unity editors upgrade`). The bar shows the download percentage; the installers that follow report no progress, so it then shows which item is installing. Windows may ask for permission to install. **Cancel** stops the install; if it fails, **Retry** or **Back to projects**.
+   - Some modules (Android SDK and NDK, OpenJDK, Visual Studio) ask you to accept their licence terms. U-Bumper never accepts them for you: if the CLI refuses to go on without them, the page shows what it said and installs with the terms accepted only when you choose **Accept and install**.
+2. **Moves the projects** one at a time, each with its status. A project that is open in Unity by then is skipped; one failure does not stop the rest. **Cancel** stops after the current project: a move that has started is always finished.
+3. **Sums up** what was updated, skipped and failed (with the reasons), and whether each old editor was removed or, if not, why. **Done** clears the entry and runs a new check.
+
+Each old version is checked on its own. It is removed only when **Remove the old editor once no project uses it** is on (and the box was left ticked), and only when nothing needs it any more: never the new version, never the Unity CLI's default editor, never a version a running editor uses, and never a version any registered project still records in its own `ProjectVersion.txt` (Unity Hub's own list can be out of date after a Quick move). A project whose folder cannot be read counts with the version Unity Hub lists, so the editor is kept. If any of this cannot be checked, the editor is kept.
 
 ## How updates are worked out
 
@@ -44,20 +58,45 @@ An old editor is removed only when **Remove the old editor once no project uses 
 - If an editor of the line is installed, the target comes from `unity editors upgrade --all --dry-run`. If not, U-Bumper reads Unity's release list (`unity releases`) instead. The release list (about 1,500 releases, 15 CLI calls) is kept for 12 hours, so a line with no installed editor, and a new minor release, can be noticed up to 12 hours late.
 - Before each check U-Bumper runs `unity --version`; if the CLI is missing or older than 1.3 it skips the check and says so in the menu.
 - Projects on an alpha, beta or experimental editor are not tracked: they get no patch offer and do not count towards minor-release notices.
-- **Skip this version** hides that patch for good; a newer patch of the same line is still offered. **Remind me later** hides it for 1 hour, until 20:00 tonight (or 1 hour if it is already past 20:00) or until 09:00 tomorrow, in local time.
+- **Skip this version** hides that patch for good; a newer patch of the same line is still offered. **Remind me later** hides it for 1 hour, until 20:00 tonight (or 1 hour if it is already past 20:00) or until 09:00 tomorrow, in local time. The notification's **Remind me later** is always until tomorrow.
+- Pinned projects are left out of the check: they get no offer and do not count towards the number of projects behind a patch.
 - **Minor-release notices** (on by default): when a final minor release comes out that is newer than every minor you use within a major (say `6000.7` while your newest project is on `6000.4`), U-Bumper tells you once. It does not offer to move projects across minors.
 
 ## Settings
 
-| Setting | Default |
-|---|---|
-| Check for updates every | 6 hours (1 hour to 7 days) |
-| Remove the old editor once no project uses it | on |
-| Default upgrade mode | Quick |
-| Start at login | off |
-| Notify about new minor releases | on |
+**Settings…** in the tray menu opens the Settings window (one at a time; choosing it again brings the open one to the front). **Save** applies every change together and closes the window; **Cancel** (or closing the window) throws the changes away. If something cannot be saved, the reason appears above the buttons and the window stays open.
 
-Settings (`preferences.json`) and skipped, snoozed and announced versions (`update-state.json`) are kept in `%APPDATA%\UBumper` on Windows, `~/Library/Application Support/UBumper` on macOS and `$XDG_CONFIG_HOME/ubumper` (or `~/.config/ubumper`) on Linux. If a file cannot be read, U-Bumper renames it to `.bak` and starts from the defaults.
+| Setting | Default | Choices |
+|---|---|---|
+| Theme | System | System (follows the operating system), Light or Dark |
+| Accent colour | Teal | Teal, Blue, Indigo, Purple, Pink, Orange, Green or Graphite |
+| Check for updates | every 6 hours | every hour, 3 hours, 6 hours, 12 hours, day or 7 days |
+| Tell me when a new minor release comes out | on | on or off |
+| Default upgrade mode | Quick | Quick or Full |
+| Remove the old editor once no project uses it | on | on or off |
+| Start U-Bumper when I log in | off | on or off |
+
+A new check interval applies as soon as you save: the next check is moved to one new interval after the last check, or runs straight away if that time has passed. You do not need to restart U-Bumper.
+
+The theme and accent colour change straight away while you choose, so you can see them; **Cancel** puts the saved ones back. Every accent keeps white text on it readable (at least 5:1 contrast). An accent colour set by hand in `preferences.json` (`#` and six hex digits) is offered as **Custom**.
+
+**Skipped and snoozed** lists every skipped version and every snooze still running. **Restore** offers that version again at once (it does not wait for Save) and starts a check, so its popup comes back if it still applies. If a check is already running, the restored version shows up from the next one. **Pinned projects** lists the pinned projects with **Unpin**, which also takes effect at once and starts a check.
+
+**About** shows U-Bumper's version, the Unity CLI's version and whether it is usable, links to this repository and README, and the data folder with an **Open data folder** button.
+
+### Start at login
+
+Turning **Start U-Bumper when I log in** on adds an entry that starts this copy of U-Bumper; turning it off removes it:
+
+| OS | Entry |
+|---|---|
+| Windows | A `UBumper` value in `HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run` holding the quoted path of `UBumper.exe`. It shows up under Startup apps in Settings and Task Manager. |
+| macOS | A LaunchAgent, `~/Library/LaunchAgents/com.byrniee.ubumper.plist`, with `RunAtLoad`. It takes effect from your next login. |
+| Linux | An autostart file, `$XDG_CONFIG_HOME/autostart/ubumper.desktop` (or `~/.config/autostart/ubumper.desktop`), for desktops that follow the XDG autostart spec. |
+
+If the operating system refuses the change, Settings shows why and saves nothing, so the setting always matches the entry. Each time U-Bumper starts it checks the entry against the setting: an entry that points at a different or missing copy (after you move or reinstall U-Bumper) is replaced, one you removed by hand comes back while the setting is on, and one left behind while the setting is off is removed. Start at login needs the U-Bumper app itself; it is refused when U-Bumper runs through `dotnet UBumper.dll`. On Windows, if you turn U-Bumper off under Startup apps, Windows keeps the entry but skips it; turn it back on there.
+
+Settings (`preferences.json`) and skipped, snoozed and announced versions and pinned projects (`update-state.json`) are kept in `%APPDATA%\UBumper` on Windows, `~/Library/Application Support/UBumper` on macOS and `$XDG_CONFIG_HOME/ubumper` (or `~/.config/ubumper`) on Linux. If a file cannot be read, U-Bumper renames it to `.bak` and starts from the defaults.
 
 | Environment variable | Effect |
 |---|---|
@@ -117,7 +156,7 @@ The solution lives in `UBumper/` (`UBumper/UBumper.slnx`), with one folder per l
 | Folder | Projects |
 |---|---|
 | `Core` | `UBumper.Domain`, `UBumper.Abstractions`, `UBumper.Application` |
-| `Infrastructure` | `UBumper.UnityCli` (drives the `unity` CLI), `UBumper.Persistence` (settings, update state and the single-instance lock), `UBumper.Scheduling` (background update checks), `UBumper.Platform` (opening web pages; start at login later) |
+| `Infrastructure` | `UBumper.UnityCli` (drives the `unity` CLI), `UBumper.Persistence` (settings, update state and the single-instance lock), `UBumper.Scheduling` (background update checks), `UBumper.Platform` (opening web pages and folders, start at login) |
 | `Presentation` | `UBumper.Desktop` (Avalonia tray app and composition root) |
 | `Tests` | One test project per project under test (xUnit v3, Moq) |
 

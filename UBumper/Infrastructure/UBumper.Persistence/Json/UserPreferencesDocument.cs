@@ -30,4 +30,14 @@ internal sealed class UserPreferencesDocument
     /// Gets or sets whether minor releases are announced.
     /// </summary>
     public bool? NotifyAboutMinorReleases { get; set; }
+
+    /// <summary>
+    /// Gets or sets the colour scheme: System, Light or Dark.
+    /// </summary>
+    public string? Theme { get; set; }
+
+    /// <summary>
+    /// Gets or sets the accent colour, as <c>#RRGGBB</c>.
+    /// </summary>
+    public string? AccentColour { get; set; }
 }

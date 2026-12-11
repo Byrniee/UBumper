@@ -154,7 +154,8 @@ internal sealed class CheckForUpdatesHandler : IRequestHandler<CheckForUpdatesRe
                 }
             }
 
-            List<UnityProject> behind = lineProjects.Where(project => project.Version < target).ToList();
+            List<UnityProject> behind = lineProjects.Where(project => project.Version < target && !state.Value.IsPinned(project.Path)).ToList();
+            List<UnityProject> pinned = lineProjects.Where(project => project.Version < target && state.Value.IsPinned(project.Path)).ToList();
             if (behind.Count == 0 || state.Value.IsSkipped(target) || state.Value.IsSnoozed(target, now))
             {
                 continue;
@@ -170,7 +171,7 @@ internal sealed class CheckForUpdatesHandler : IRequestHandler<CheckForUpdatesRe
                 continue;
             }
 
-            updates.Add(new PatchUpdate(line, target, release.Value, behind, installed.Contains(target)));
+            updates.Add(new PatchUpdate(line, target, release.Value, behind, installed.Contains(target)) { PinnedProjects = pinned });
         }
 
         List<MinorReleaseNotice> notices = [];

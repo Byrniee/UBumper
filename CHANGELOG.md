@@ -25,19 +25,40 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   **Check now**; checks never overlap. Each check first makes sure the Unity CLI is installed and is 1.3 or later.
 - Unity's release list is kept for 12 hours instead of being read (about 15 CLI calls) on every check.
 - Tray menu: status line (checking, up to date, N updates available, Unity CLI not found or too old, last check
-  failed), one item per waiting update and minor-release notice, Check now, Settings (coming soon) and Quit. The
-  icon gets a dot while updates are waiting.
-- Update popup next to the tray: the new version, its line, the projects behind it and the release date, with
-  Update, Remind me later, Skip this version and Release notes. Minor-release notices get
-  their own popup and are recorded once shown. One popup at a time; the rest queue.
-- Update window, one at a time: installs the patch with download progress and Cancel (skipped when it is
-  installed already), asks before accepting any module licence terms, lists the projects behind the patch with
-  Quick or Full each (projects open in Unity cannot be ticked; a note before Full moves), moves them one at a time
-  with per-project status and Cancel between projects, then summarises what was updated, skipped and failed.
-- Removing the old editor (when the setting is on): only when no registered project's own `ProjectVersion.txt`
+  failed), one item per waiting update and minor-release notice, Open U-Bumper, Check now, Settings… and Quit.
+  The icon gets a dot while updates are waiting; clicking it opens the U-Bumper window.
+- Notification next to the tray: "Unity X is available" and how many projects use its line, with Open and
+  Remind me later (until tomorrow). Minor-release notices get their own notification and are recorded once shown.
+  One notification at a time; the rest queue.
+- U-Bumper window (light, native style): a sidebar of waiting updates (one per release line) and minor-release
+  news, Settings, the check status and Check now. An update's page lists the projects behind it in a table, each
+  with its current version, Quick or Full and a pin; the button installs the patch if needed (download progress,
+  Cancel, Retry, and asking before accepting any module licence terms) and then moves the ticked projects one at
+  a time with per-project status and Cancel between projects, then summarises what was updated, skipped and
+  failed. Remind me later (1 hour, tonight, tomorrow) and Skip this version are on the page.
+- Pinned projects: a pinned project is not offered patches until it is unpinned, from its update's page or
+  Settings. Pins are kept in `update-state.json`.
+- Appearance settings: System, Light or Dark theme, and one of eight accent colours (all keep white text at 5:1
+  or better). Changes preview live and are put back on Cancel.
+- Removing old editors can be turned off for a single run with a box that names the versions being replaced.
+- Removing the old editors (when the setting is on): each replaced version separately, only when no registered project's own `ProjectVersion.txt`
   still uses it, and never the new version, the default editor or a version a running editor uses. The summary
   says why an editor was kept.
 - Installs stream the Unity CLI's NDJSON progress (`--format ndjson`).
+- Settings window, one at a time, from the tray menu: check interval (every 1, 3, 6 or 12 hours, every day or
+  every 7 days; an interval saved outside these is kept on offer), minor-release notices, default upgrade mode,
+  remove old editors and start at login, saved together with Save or thrown away with Cancel. Validation and
+  operating-system errors show in the window, which stays open.
+- A new check interval applies as soon as it is saved: the next check moves to one new interval after the last.
+- Skipped and snoozed versions are listed in Settings with **Restore**, which offers the version again at once and
+  starts a check.
+- About section: U-Bumper and Unity CLI versions, the CLI's status, links to the repository and README, and the
+  data folder with Open data folder.
+- Start at login: a `Run` registry value (`HKCU\Software\Microsoft\Windows\CurrentVersion\Run`) on Windows, a
+  LaunchAgent (`~/Library/LaunchAgents/com.byrniee.ubumper.plist`) on macOS, and
+  `$XDG_CONFIG_HOME/autostart/ubumper.desktop` on Linux. Saving changes the entry first and saves nothing if the
+  operating system refuses. At every start the entry is synced with the setting, replacing or removing one that
+  points at a different or missing executable.
 - Only one copy runs at a time (a lock file in the app-data folder).
 - `UBUMPER_DATA_DIR` overrides the app-data folder, for manual testing.
 

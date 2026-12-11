@@ -11,7 +11,8 @@ namespace UBumper.Scheduling.Updates;
 
 /// <summary>
 /// Runs the update check <see cref="StartupDelay"/> after start, then every poll interval from the settings,
-/// which are read again after every check so a change applies from the next wait. A check can also be asked for
+/// which are read again after every check. A new poll interval passed through <see cref="UpdateCheckSignal"/>
+/// moves the next check at once: it becomes due one new interval after the last check, or now if that has passed. A check can also be asked for
 /// at any time through <see cref="UpdateCheckSignal"/>; checks never overlap. Each check first makes sure the Unity CLI is usable, and reports to the
 /// <see cref="IUpdateCheckObserver"/>.
 /// </summary>
@@ -71,8 +72,16 @@ internal sealed class UpdateCheckScheduler
             while (!cancellationToken.IsCancellationRequested)
             {
                 await CheckAsync(cancellationToken).ConfigureAwait(false);
-                TimeSpan interval = await ReadPollIntervalAsync(cancellationToken).ConfigureAwait(false);
-                await WaitAsync(interval, announce: true, cancellationToken).ConfigureAwait(false);
+                DateTimeOffset checkedAt = _timeProvider.GetUtcNow();
+                bool rescheduled;
+                do
+                {
+                    // The next check is due one interval after the last one; a new interval moves it.
+                    TimeSpan interval = await ReadPollIntervalAsync(cancellationToken).ConfigureAwait(false);
+                    TimeSpan delay = checkedAt + interval - _timeProvider.GetUtcNow();
+                    rescheduled = await WaitAsync(delay > TimeSpan.Zero ? delay : TimeSpan.Zero, announce: true, cancellationToken).ConfigureAwait(false);
+                }
+                while (rescheduled);
             }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -155,18 +164,25 @@ internal sealed class UpdateCheckScheduler
         return UserPreferences.IsValidPollInterval(interval) ? interval : UserPreferences.DefaultPollInterval;
     }
 
-    private async Task WaitAsync(TimeSpan delay, bool announce, CancellationToken cancellationToken)
+    /// <summary>
+    /// Waits for the delay to run out, a "check now" request or, when <paramref name="announce"/> is set, a new
+    /// poll interval.
+    /// </summary>
+    /// <returns><see langword="true"/> when the poll interval changed, so the wait must be worked out again.</returns>
+    private async Task<bool> WaitAsync(TimeSpan delay, bool announce, CancellationToken cancellationToken)
     {
         using CancellationTokenSource waitSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         Task timer = Task.Delay(delay, _timeProvider, waitSource.Token);
         Task requested = _signal.WaitAsync(waitSource.Token);
+        Task rescheduled = announce ? _signal.WaitForRescheduleAsync(waitSource.Token) : Task.Delay(Timeout.Infinite, waitSource.Token);
         if (announce)
         {
             _observer.NextCheckScheduled(_timeProvider.GetUtcNow() + delay);
         }
 
-        await Task.WhenAny(timer, requested).ConfigureAwait(false);
+        Task finished = await Task.WhenAny(timer, requested, rescheduled).ConfigureAwait(false);
         await waitSource.CancelAsync().ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
+        return finished == rescheduled && finished.IsCompletedSuccessfully;
     }
 }

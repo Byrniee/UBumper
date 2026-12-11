@@ -12,6 +12,6 @@
   <StackPanel Margin="20" Spacing="16">
     <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" />
     <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
-    <Button Content="OK" HorizontalAlignment="Right" MinWidth="80" IsDefault="True" Click="OnOkClick" />
+    <Button Classes="primary" Content="OK" HorizontalAlignment="Right" MinWidth="80" IsDefault="True" Click="OnOkClick" />
   </StackPanel>
 </Window>
