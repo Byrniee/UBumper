@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-14
+
 ### Added
 
 - U-Bumper tells you when a newer version of itself is on GitHub: an entry under **News** with the release notes and a
@@ -78,4 +80,5 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   and publishes a GitHub release with the changelog section as notes.
 - App icon for the executable, the windows, the macOS bundle and the Linux menu entry.
 
+[1.1.0]: https://github.com/Byrniee/UBumper/releases/tag/v1.1.0
 [1.0.0]: https://github.com/Byrniee/UBumper/releases/tag/v1.0.0
