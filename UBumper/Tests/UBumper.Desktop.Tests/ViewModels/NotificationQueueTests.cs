@@ -103,41 +103,6 @@ public sealed class NotificationQueueTests
     }
 
     [Fact]
-    public void ShowNow_PutsTheCurrentPopupBackFirst_WhenAnotherIsOnScreen()
-    {
-        // Arrange
-        PatchNotificationViewModel first = Patch("6000.3.30f1");
-        PatchNotificationViewModel second = Patch("2022.3.62f3");
-        PatchNotificationViewModel third = Patch("2021.3.45f1");
-        _queue.Enqueue(first);
-        _queue.Enqueue(second);
-        _queue.Enqueue(third);
-
-        // Act
-        _queue.ShowNow(Patch("2021.3.45f1"));
-
-        // Assert
-        Assert.Equal("patch:2021.3.45f1", _queue.Current?.Key);
-        Assert.Equal([first, second], _queue.Waiting);
-    }
-
-    [Fact]
-    public void ShowNow_IgnoresTheOldPopup_WhenItWasPutBackAndThenClosed()
-    {
-        // Arrange
-        PatchNotificationViewModel first = Patch("6000.3.30f1");
-        _queue.Enqueue(first);
-        _queue.ShowNow(Patch("2022.3.62f3"));
-        PatchNotificationViewModel shown = Assert.IsType<PatchNotificationViewModel>(_queue.Current);
-
-        // Act
-        first.DismissCommand.Execute(null);
-
-        // Assert
-        Assert.Same(shown, _queue.Current);
-    }
-
-    [Fact]
     public void RemoveWhere_RemovesTheCurrentAndWaitingMatches_WhenTheyMatch()
     {
         // Arrange

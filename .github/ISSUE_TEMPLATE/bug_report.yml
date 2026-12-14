@@ -1,0 +1,31 @@
+name: Bug report
+description: Something in U-Bumper doesn't work as it should
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead. Screenshots help.
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: Windows 11, macOS 15 (Apple silicon), Ubuntu 24.04 …
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: U-Bumper and Unity CLI versions
+      description: Both are under Settings › About.
+      placeholder: U-Bumper 1.0.0, Unity CLI 1.4.0
+    validations:
+      required: true
+  - type: input
+    id: unity
+    attributes:
+      label: Unity versions involved
+      placeholder: 6000.3.27f2 → 6000.3.30f1

@@ -87,11 +87,6 @@ internal sealed partial class TrayViewModel : ObservableObject, IUpdateCheckObse
     public IReadOnlyList<PatchUpdate> PendingUpdates => _updates;
 
     /// <summary>
-    /// Gets the minor-release notices shown since U-Bumper started.
-    /// </summary>
-    public IReadOnlyList<MinorReleaseNotice> MinorNotices => _minorNotices;
-
-    /// <summary>
     /// Gets what the status line says.
     /// </summary>
     [ObservableProperty]

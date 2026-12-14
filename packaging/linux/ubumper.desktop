@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=U-Bumper
+Comment=Keeps your Unity projects on the latest patch release
+Exec=__EXEC__
+Icon=ubumper
+Terminal=false
+Categories=Development;
+StartupNotify=false

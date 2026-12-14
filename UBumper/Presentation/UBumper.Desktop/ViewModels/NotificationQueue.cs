@@ -55,28 +55,6 @@ internal sealed partial class NotificationQueue : ObservableObject
     }
 
     /// <summary>
-    /// Shows a popup now (from the tray menu). The popup on screen, if any, goes back to the front of the queue.
-    /// </summary>
-    /// <param name="notification">The popup.</param>
-    public void ShowNow(NotificationViewModel notification)
-    {
-        if (Current?.Key == notification.Key)
-        {
-            return;
-        }
-
-        _waiting.RemoveAll(waiting => waiting.Key == notification.Key);
-        if (Current is not null)
-        {
-            NotificationViewModel previous = Current;
-            Detach(previous);
-            _waiting.Insert(0, previous);
-        }
-
-        Show(notification);
-    }
-
-    /// <summary>
     /// Removes the popups that match, including the one on screen, without raising
     /// <see cref="NotificationClosed"/>.
     /// </summary>

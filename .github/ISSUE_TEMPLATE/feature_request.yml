@@ -1,0 +1,11 @@
+name: Idea or feature request
+description: Suggest something U-Bumper could do better
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+      description: The problem you have, and how you'd like U-Bumper to help.
+    validations:
+      required: true

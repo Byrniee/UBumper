@@ -5,6 +5,7 @@
     <Setter Property="Background" Value="{DynamicResource UBWindowBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource UBTextBrush}" />
     <Setter Property="FontSize" Value="14" />
+    <Setter Property="Icon" Value="avares://UBumper/Assets/icon.png" />
   </Style>
 
   <!-- Text -->

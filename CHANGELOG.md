@@ -61,5 +61,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   points at a different or missing executable.
 - Only one copy runs at a time (a lock file in the app-data folder).
 - `UBUMPER_DATA_DIR` overrides the app-data folder, for manual testing.
+- Release packages: self-contained single-file builds for Windows (zip), macOS Apple silicon and Intel (an
+  ad-hoc-signed `U-Bumper.app` with no Dock icon, zipped) and Linux (tar.gz with an `install.sh` that adds a menu
+  entry). Built by `packaging/publish.sh`; a `v*` tag runs the Release workflow, which tests, packs every platform
+  and publishes a GitHub release with the changelog section as notes.
+- App icon for the executable, the windows, the macOS bundle and the Linux menu entry.
 
 [1.0.0]: https://github.com/Byrniee/UBumper/commits/main
