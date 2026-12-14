@@ -5,7 +5,7 @@ All notable changes to U-Bumper are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.0.0] - Unreleased
+## [1.0.0] - 2026-12-14
 
 ### Added
 
@@ -67,4 +67,4 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   and publishes a GitHub release with the changelog section as notes.
 - App icon for the executable, the windows, the macOS bundle and the Linux menu entry.
 
-[1.0.0]: https://github.com/Byrniee/UBumper/commits/main
+[1.0.0]: https://github.com/Byrniee/UBumper/releases/tag/v1.0.0
