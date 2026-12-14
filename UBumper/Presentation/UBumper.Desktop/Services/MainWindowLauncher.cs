@@ -28,16 +28,35 @@ internal sealed class MainWindowLauncher : IMainWindowLauncher
     /// <inheritdoc />
     public void Show(EditorVersion? target = null, ReleaseLine? news = null)
     {
+        Open(viewModel => viewModel.Select(target, news));
+    }
+
+    /// <inheritdoc />
+    public void ShowAppRelease()
+    {
+        Open(viewModel => viewModel.SelectAppRelease());
+    }
+
+    /// <inheritdoc />
+    public void Refresh(UpdatesSnapshot snapshot)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+        _snapshot = snapshot;
+        _viewModel?.Refresh(snapshot);
+    }
+
+    private void Open(Action<MainViewModel> select)
+    {
         if (_window is not null && _viewModel is not null)
         {
-            _viewModel.Select(target, news);
+            select(_viewModel);
             _window.BringToFront();
             return;
         }
 
         MainViewModel viewModel = _viewModelFactory.Create();
         viewModel.Refresh(_snapshot);
-        viewModel.Select(target, news);
+        select(viewModel);
         IMainWindow window = _windowFactory.Create(viewModel);
         window.Closed += (_, _) =>
         {
@@ -53,13 +72,5 @@ internal sealed class MainWindowLauncher : IMainWindowLauncher
         _viewModel = viewModel;
         window.Show();
         window.BringToFront();
-    }
-
-    /// <inheritdoc />
-    public void Refresh(UpdatesSnapshot snapshot)
-    {
-        ArgumentNullException.ThrowIfNull(snapshot);
-        _snapshot = snapshot;
-        _viewModel?.Refresh(snapshot);
     }
 }

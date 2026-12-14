@@ -27,6 +27,7 @@ internal static class UpdateStateMapping
                 .Select(snooze => new SnoozeUntilOpenedDocument { Version = snooze.Key.ToString(), SnoozedAt = snooze.Value })
                 .ToList(),
             NotifiedMinorReleases = state.NotifiedMinorReleases.Order().Select(line => line.ToString()).ToList(),
+            NotifiedAppRelease = state.NotifiedAppRelease?.ToString(),
             PinnedProjects = state.PinnedProjects.Order(StringComparer.Ordinal).ToList(),
         };
     }

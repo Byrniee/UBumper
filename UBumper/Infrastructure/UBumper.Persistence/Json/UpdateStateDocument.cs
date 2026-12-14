@@ -26,6 +26,11 @@ internal sealed class UpdateStateDocument
     public List<string>? NotifiedMinorReleases { get; set; }
 
     /// <summary>
+    /// Gets or sets the U-Bumper release already announced.
+    /// </summary>
+    public string? NotifiedAppRelease { get; set; }
+
+    /// <summary>
     /// Gets or sets the folders of the projects pinned to their editor.
     /// </summary>
     public List<string>? PinnedProjects { get; set; }

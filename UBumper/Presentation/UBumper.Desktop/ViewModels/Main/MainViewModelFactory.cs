@@ -46,6 +46,7 @@ internal sealed class MainViewModelFactory : IMainViewModelFactory
         return new MainViewModel(
             _pages,
             notice => new MinorNotificationViewModel(notice, _markNotified, _urlLauncher),
+            release => new AppReleaseViewModel(release, _urlLauncher),
             _checkTrigger,
             _settings);
     }

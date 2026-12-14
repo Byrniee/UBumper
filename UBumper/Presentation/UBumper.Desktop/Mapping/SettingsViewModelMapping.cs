@@ -24,6 +24,7 @@ internal static class SettingsViewModelMapping
             settings.StartAtLogin,
             settings.NotifyAboutMinorReleases)
         {
+            NotifyAboutAppReleases = settings.NotifyAboutAppReleases,
             Theme = settings.SelectedTheme,
             AccentColour = settings.SelectedAccent?.Hex ?? UserPreferences.DefaultAccentColour,
         };

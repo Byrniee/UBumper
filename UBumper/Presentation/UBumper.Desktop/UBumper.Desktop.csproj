@@ -26,6 +26,7 @@
     <ProjectReference Include="../../Core/UBumper.Domain/UBumper.Domain.csproj" />
     <ProjectReference Include="../../Core/UBumper.Abstractions/UBumper.Abstractions.csproj" />
     <ProjectReference Include="../../Core/UBumper.Application/UBumper.Application.csproj" />
+    <ProjectReference Include="../../Infrastructure/UBumper.GitHub/UBumper.GitHub.csproj" />
     <ProjectReference Include="../../Infrastructure/UBumper.UnityCli/UBumper.UnityCli.csproj" />
     <ProjectReference Include="../../Infrastructure/UBumper.Persistence/UBumper.Persistence.csproj" />
     <ProjectReference Include="../../Infrastructure/UBumper.Platform/UBumper.Platform.csproj" />

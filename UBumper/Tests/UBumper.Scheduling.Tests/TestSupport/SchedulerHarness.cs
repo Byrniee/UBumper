@@ -4,6 +4,7 @@ using Moq;
 using UBumper.Abstractions.Cli.CheckCliAvailable;
 using UBumper.Abstractions.Handlers;
 using UBumper.Abstractions.Preferences.GetPreferences;
+using UBumper.Abstractions.Updates.CheckForAppRelease;
 using UBumper.Abstractions.Updates.CheckForUpdates;
 using UBumper.Domain.Preferences;
 using UBumper.Domain.Results;
@@ -28,12 +29,16 @@ internal sealed class SchedulerHarness : IDisposable
         CheckForUpdates
             .Setup(handler => handler.HandleAsync(It.IsAny<CheckForUpdatesRequest>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(OperationResult<CheckForUpdatesResponse>.Success(EmptyResponse));
+        CheckForAppRelease
+            .Setup(handler => handler.HandleAsync(It.IsAny<CheckForAppReleaseRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(OperationResult<CheckForAppReleaseResponse>.Success(new CheckForAppReleaseResponse(null, false)));
         GetPreferences
             .Setup(handler => handler.HandleAsync(It.IsAny<GetPreferencesRequest>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(() => OperationResult<GetPreferencesResponse>.Success(new GetPreferencesResponse(UserPreferences.Default with { PollInterval = PollInterval })));
         Scheduler = new UpdateCheckScheduler(
             CheckCli.Object,
             CheckForUpdates.Object,
+            CheckForAppRelease.Object,
             GetPreferences.Object,
             Observer,
             Signal,
@@ -50,6 +55,8 @@ internal sealed class SchedulerHarness : IDisposable
     public Mock<IRequestHandler<CheckCliAvailableRequest, CheckCliAvailableResponse>> CheckCli { get; } = new();
 
     public Mock<IRequestHandler<CheckForUpdatesRequest, CheckForUpdatesResponse>> CheckForUpdates { get; } = new();
+
+    public Mock<IRequestHandler<CheckForAppReleaseRequest, CheckForAppReleaseResponse>> CheckForAppRelease { get; } = new();
 
     public Mock<IRequestHandler<GetPreferencesRequest, GetPreferencesResponse>> GetPreferences { get; } = new();
 

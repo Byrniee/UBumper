@@ -170,6 +170,12 @@ internal sealed partial class SettingsViewModel : ObservableObject
     public partial bool NotifyAboutMinorReleases { get; set; }
 
     /// <summary>
+    /// Gets or sets whether to tell the user about new releases of U-Bumper.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool NotifyAboutAppReleases { get; set; }
+
+    /// <summary>
     /// Gets or sets the colour scheme. Changing it previews it at once; Cancel puts the saved one back.
     /// </summary>
     [ObservableProperty]
@@ -348,7 +354,13 @@ internal sealed partial class SettingsViewModel : ObservableObject
                 return;
             }
 
+            bool appCheckChanged = _saved?.NotifyAboutAppReleases != saved.Value.Preferences.NotifyAboutAppReleases;
             Show(saved.Value.Preferences);
+            if (appCheckChanged)
+            {
+                // A check now, so the new release appears or goes without waiting for the next one.
+                _checkTrigger.RequestCheck();
+            }
         }
         finally
         {
@@ -492,6 +504,7 @@ internal sealed partial class SettingsViewModel : ObservableObject
         UpgradeModeIndex = (int)preferences.DefaultUpgradeMode;
         StartAtLogin = preferences.StartAtLogin;
         NotifyAboutMinorReleases = preferences.NotifyAboutMinorReleases;
+        NotifyAboutAppReleases = preferences.NotifyAboutAppReleases;
         SelectedTheme = preferences.Theme;
         AccentOption? accent = AccentOptions.FirstOrDefault(candidate => string.Equals(candidate.Hex, preferences.AccentColour, StringComparison.OrdinalIgnoreCase));
         if (accent is null)
@@ -527,6 +540,11 @@ internal sealed partial class SettingsViewModel : ObservableObject
     }
 
     partial void OnStartAtLoginChanged(bool value)
+    {
+        UpdateDirty();
+    }
+
+    partial void OnNotifyAboutAppReleasesChanged(bool value)
     {
         UpdateDirty();
     }

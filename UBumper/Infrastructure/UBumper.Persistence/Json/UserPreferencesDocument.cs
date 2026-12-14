@@ -32,6 +32,11 @@ internal sealed class UserPreferencesDocument
     public bool? NotifyAboutMinorReleases { get; set; }
 
     /// <summary>
+    /// Gets or sets whether to tell the user about new releases of U-Bumper.
+    /// </summary>
+    public bool? NotifyAboutAppReleases { get; set; }
+
+    /// <summary>
     /// Gets or sets the colour scheme: System, Light or Dark.
     /// </summary>
     public string? Theme { get; set; }

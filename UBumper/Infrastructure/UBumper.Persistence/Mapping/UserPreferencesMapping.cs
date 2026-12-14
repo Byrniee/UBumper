@@ -22,6 +22,7 @@ internal static class UserPreferencesMapping
             DefaultUpgradeMode = preferences.DefaultUpgradeMode.ToString(),
             StartAtLogin = preferences.StartAtLogin,
             NotifyAboutMinorReleases = preferences.NotifyAboutMinorReleases,
+            NotifyAboutAppReleases = preferences.NotifyAboutAppReleases,
             Theme = preferences.Theme.ToString(),
             AccentColour = preferences.AccentColour,
         };

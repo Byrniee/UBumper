@@ -36,6 +36,7 @@ internal static class UserPreferencesDocumentMapping
             document.StartAtLogin ?? defaults.StartAtLogin,
             document.NotifyAboutMinorReleases ?? defaults.NotifyAboutMinorReleases)
         {
+            NotifyAboutAppReleases = document.NotifyAboutAppReleases ?? defaults.NotifyAboutAppReleases,
             Theme = theme,
             AccentColour = UserPreferences.IsValidAccentColour(document.AccentColour) ? document.AccentColour.ToUpperInvariant() : defaults.AccentColour,
         };

@@ -1,5 +1,6 @@
 using Avalonia.Threading;
 using UBumper.Abstractions.Cli.CheckCliAvailable;
+using UBumper.Abstractions.Updates.CheckForAppRelease;
 using UBumper.Abstractions.Updates.CheckForUpdates;
 using UBumper.Abstractions.Updates.Monitoring;
 using UBumper.Desktop.ViewModels;
@@ -51,5 +52,11 @@ internal sealed class DispatchingUpdateCheckObserver : IUpdateCheckObserver
     public void NextCheckScheduled(DateTimeOffset dueAt)
     {
         Dispatcher.UIThread.Post(() => _tray.NextCheckScheduled(dueAt));
+    }
+
+    /// <inheritdoc />
+    public void AppReleaseChecked(CheckForAppReleaseResponse response)
+    {
+        Dispatcher.UIThread.Post(() => _tray.AppReleaseChecked(response));
     }
 }

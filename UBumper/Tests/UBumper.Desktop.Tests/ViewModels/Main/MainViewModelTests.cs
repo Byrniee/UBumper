@@ -206,6 +206,53 @@ public sealed class MainViewModelTests
         _desktop.Settings.Verify(settings => settings.Launch(), Times.Once);
     }
 
+    [Fact]
+    public void Refresh_ListsTheNewReleaseAndOpensIt_WhenThereIsNothingElse()
+    {
+        // Arrange
+        MainViewModel main = Create();
+
+        // Act
+        main.Refresh(Snapshot(FirstCheck) with { AppRelease = AppReleaseData.Release() });
+
+        // Assert
+        AppReleaseViewModel release = Assert.Single(main.AppReleases);
+        Assert.Same(release, main.CurrentPage);
+        Assert.True(main.HasNews);
+        Assert.False(main.IsEmpty);
+    }
+
+    [Fact]
+    public void Refresh_RemovesTheRelease_WhenItIsNoLongerNewer()
+    {
+        // Arrange
+        MainViewModel main = Create();
+        main.Refresh(Snapshot(FirstCheck) with { AppRelease = AppReleaseData.Release() });
+
+        // Act
+        main.Refresh(Snapshot(SecondCheck));
+
+        // Assert
+        Assert.Empty(main.AppReleases);
+        Assert.Null(main.CurrentPage);
+        Assert.True(main.IsEmpty);
+    }
+
+    [Fact]
+    public void SelectAppRelease_ShowsItsPage_WhenAnUpdateWasSelected()
+    {
+        // Arrange
+        MainViewModel main = Create();
+        main.Refresh(Snapshot(FirstCheck, Update("6000.3.30f1", "Alpha")) with { AppRelease = AppReleaseData.Release() });
+
+        // Act
+        main.SelectAppRelease();
+
+        // Assert
+        Assert.Same(main.AppReleases[0], main.CurrentPage);
+        Assert.Null(main.SelectedLine);
+    }
+
     private static UpdatesSnapshot Snapshot(DateTimeOffset checkedAt, params PatchUpdate[] updates)
     {
         return Snapshot(checkedAt, [], updates);
@@ -218,6 +265,6 @@ public sealed class MainViewModelTests
 
     private MainViewModel Create()
     {
-        return new MainViewModel(_flow.Factory, _desktop.Factory.CreateMinor, _desktop.Trigger.Object, _desktop.Settings.Object);
+        return new MainViewModel(_flow.Factory, _desktop.Factory.CreateMinor, release => new AppReleaseViewModel(release, _desktop.UrlLauncher.Object), _desktop.Trigger.Object, _desktop.Settings.Object);
     }
 }

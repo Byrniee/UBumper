@@ -11,8 +11,10 @@ using UBumper.Abstractions.Projects.FindOpenProjects;
 using UBumper.Abstractions.Projects.SetProjectPinned;
 using UBumper.Abstractions.Projects.UpgradeProjects;
 using UBumper.Abstractions.Startup.SyncStartAtLogin;
+using UBumper.Abstractions.Updates.CheckForAppRelease;
 using UBumper.Abstractions.Updates.CheckForUpdates;
 using UBumper.Abstractions.Updates.ListHiddenUpdates;
+using UBumper.Abstractions.Updates.MarkAppReleaseNotified;
 using UBumper.Abstractions.Updates.MarkMinorReleaseNotified;
 using UBumper.Abstractions.Updates.SkipVersion;
 using UBumper.Abstractions.Updates.SnoozeUpdate;
@@ -29,8 +31,10 @@ using UBumper.Application.Projects.UpgradeProjects;
 using UBumper.Application.Releases;
 using UBumper.Application.Startup;
 using UBumper.Application.Startup.SyncStartAtLogin;
+using UBumper.Application.Updates.CheckForAppRelease;
 using UBumper.Application.Updates.CheckForUpdates;
 using UBumper.Application.Updates.ListHiddenUpdates;
+using UBumper.Application.Updates.MarkAppReleaseNotified;
 using UBumper.Application.Updates.MarkMinorReleaseNotified;
 using UBumper.Application.Updates.SkipVersion;
 using UBumper.Application.Updates.SnoozeUpdate;
@@ -76,6 +80,8 @@ public static class ApplicationServiceCollectionExtensions
         services.AddTransient<IRequestHandler<UnsnoozeUpdateRequest, UnsnoozeUpdateResponse>, UnsnoozeUpdateHandler>();
         services.AddTransient<IRequestHandler<SetProjectPinnedRequest, SetProjectPinnedResponse>, SetProjectPinnedHandler>();
         services.AddTransient<IRequestHandler<SyncStartAtLoginRequest, SyncStartAtLoginResponse>, SyncStartAtLoginHandler>();
+        services.AddTransient<IRequestHandler<CheckForAppReleaseRequest, CheckForAppReleaseResponse>, CheckForAppReleaseHandler>();
+        services.AddTransient<IRequestHandler<MarkAppReleaseNotifiedRequest, MarkAppReleaseNotifiedResponse>, MarkAppReleaseNotifiedHandler>();
 
         return services;
     }

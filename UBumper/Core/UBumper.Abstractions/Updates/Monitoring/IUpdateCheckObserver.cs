@@ -1,4 +1,5 @@
 using UBumper.Abstractions.Cli.CheckCliAvailable;
+using UBumper.Abstractions.Updates.CheckForAppRelease;
 using UBumper.Abstractions.Updates.CheckForUpdates;
 using UBumper.Domain.Results;
 
@@ -40,4 +41,10 @@ public interface IUpdateCheckObserver
     /// </summary>
     /// <param name="dueAt">When it will run, unless one is asked for sooner.</param>
     void NextCheckScheduled(DateTimeOffset dueAt);
+
+    /// <summary>
+    /// The check for a newer U-Bumper answered. It is not called when that check failed, so the last answer stands.
+    /// </summary>
+    /// <param name="response">The answer.</param>
+    void AppReleaseChecked(CheckForAppReleaseResponse response);
 }

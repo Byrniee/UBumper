@@ -16,6 +16,11 @@ internal interface IMainWindowLauncher
     void Show(EditorVersion? target = null, ReleaseLine? news = null);
 
     /// <summary>
+    /// Opens the window, or brings it to the front, on the page about the newer U-Bumper.
+    /// </summary>
+    void ShowAppRelease();
+
+    /// <summary>
     /// Passes the tray's latest state to the window, and keeps it for the next time the window opens.
     /// </summary>
     /// <param name="snapshot">What the tray knows.</param>

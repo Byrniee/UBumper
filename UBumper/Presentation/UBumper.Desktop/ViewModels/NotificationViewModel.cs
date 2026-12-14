@@ -46,6 +46,11 @@ internal abstract partial class NotificationViewModel : ObservableObject
     public abstract Uri ReleaseNotes { get; }
 
     /// <summary>
+    /// Gets what the close button says it does.
+    /// </summary>
+    public virtual string DismissToolTip => "Hide until the next check";
+
+    /// <summary>
     /// Gets or sets the message shown when an action failed.
     /// </summary>
     [ObservableProperty]

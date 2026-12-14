@@ -22,6 +22,12 @@ To try it without touching your real settings and update state, point it at a sc
 $env:UBUMPER_DATA_DIR = "$env:TEMP\ubumper-test"; dotnet run --project UBumper/Presentation/UBumper.Desktop
 ```
 
+U-Bumper offers a newer release only when GitHub's latest one is above the running version. To see that without publishing anything, build as an older version:
+
+```powershell
+$env:UBUMPER_DATA_DIR = "$env:TEMP\ubumper-test"; dotnet run --project UBumper/Presentation/UBumper.Desktop -p:Version=0.9.0
+```
+
 ## Packaging a release
 
 `packaging/publish.sh <rid> [version]` publishes one self-contained, single-file build and packs it into `dist/`. `<rid>` is `win-x64`, `osx-arm64`, `osx-x64` or `linux-x64`; the version defaults to the one in `UBumper/Directory.Build.props`. macOS packages must be built on a Mac (the app bundle is signed ad hoc, which Apple silicon requires), and Linux packages on Linux so the executable bit survives. On Windows, run it from Git Bash.
@@ -41,7 +47,7 @@ The solution lives in `UBumper/` (`UBumper/UBumper.slnx`), with one folder per l
 | Folder | Projects |
 |---|---|
 | `Core` | `UBumper.Domain`, `UBumper.Abstractions`, `UBumper.Application` |
-| `Infrastructure` | `UBumper.UnityCli` (drives the `unity` CLI), `UBumper.Persistence` (settings, update state and the single-instance lock), `UBumper.Scheduling` (background update checks), `UBumper.Platform` (opening web pages and folders, start at login) |
+| `Infrastructure` | `UBumper.UnityCli` (drives the `unity` CLI), `UBumper.Persistence` (settings, update state and the single-instance lock), `UBumper.Scheduling` (background update checks), `UBumper.Platform` (opening web pages and folders, start at login), `UBumper.GitHub` (reads U-Bumper's latest release) |
 | `Presentation` | `UBumper.Desktop` (Avalonia tray app and composition root) |
 | `Tests` | One test project per project under test (xUnit v3, Moq) |
 

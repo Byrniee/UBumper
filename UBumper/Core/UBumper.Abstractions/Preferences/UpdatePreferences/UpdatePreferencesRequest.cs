@@ -18,6 +18,11 @@ public sealed record UpdatePreferencesRequest(
     bool NotifyAboutMinorReleases)
 {
     /// <summary>
+    /// Gets or initializes a value indicating whether to look for, and tell the user about, new releases of U-Bumper.
+    /// </summary>
+    public bool NotifyAboutAppReleases { get; init; } = true;
+
+    /// <summary>
     /// Gets the colour scheme of the windows.
     /// </summary>
     public AppTheme Theme { get; init; } = AppTheme.System;

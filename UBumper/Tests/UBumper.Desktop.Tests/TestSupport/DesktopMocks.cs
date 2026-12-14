@@ -1,6 +1,7 @@
 using Moq;
 using UBumper.Abstractions.Handlers;
 using UBumper.Abstractions.Platform;
+using UBumper.Abstractions.Updates.MarkAppReleaseNotified;
 using UBumper.Abstractions.Updates.MarkMinorReleaseNotified;
 using UBumper.Abstractions.Updates.Monitoring;
 using UBumper.Abstractions.Updates.SkipVersion;
@@ -30,6 +31,10 @@ internal sealed class DesktopMocks
             .Setup(handler => handler.HandleAsync(It.IsAny<MarkMinorReleaseNotifiedRequest>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((MarkMinorReleaseNotifiedRequest request, CancellationToken _) =>
                 OperationResult<MarkMinorReleaseNotifiedResponse>.Success(new MarkMinorReleaseNotifiedResponse(request.Line)));
+        MarkAppNotified
+            .Setup(handler => handler.HandleAsync(It.IsAny<MarkAppReleaseNotifiedRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((MarkAppReleaseNotifiedRequest request, CancellationToken _) =>
+                OperationResult<MarkAppReleaseNotifiedResponse>.Success(new MarkAppReleaseNotifiedResponse(request.Version)));
         UrlLauncher.Setup(launcher => launcher.Open(It.IsAny<Uri>())).Returns(true);
         Trigger.Setup(trigger => trigger.RequestCheck()).Returns(true);
     }
@@ -40,6 +45,8 @@ internal sealed class DesktopMocks
 
     public Mock<IRequestHandler<MarkMinorReleaseNotifiedRequest, MarkMinorReleaseNotifiedResponse>> MarkNotified { get; } = new();
 
+    public Mock<IRequestHandler<MarkAppReleaseNotifiedRequest, MarkAppReleaseNotifiedResponse>> MarkAppNotified { get; } = new();
+
     public Mock<IMainWindowLauncher> MainWindow { get; } = new();
 
     public Mock<IUrlLauncher> UrlLauncher { get; } = new();
@@ -48,7 +55,7 @@ internal sealed class DesktopMocks
 
     public Mock<ISettingsLauncher> Settings { get; } = new();
 
-    public NotificationViewModelFactory Factory => new(Snooze.Object, MarkNotified.Object, MainWindow.Object, UrlLauncher.Object);
+    public NotificationViewModelFactory Factory => new(Snooze.Object, MarkNotified.Object, MarkAppNotified.Object, MainWindow.Object, UrlLauncher.Object);
 
     public TrayViewModel CreateTray()
     {

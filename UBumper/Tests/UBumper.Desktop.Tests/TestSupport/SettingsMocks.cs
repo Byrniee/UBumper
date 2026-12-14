@@ -36,6 +36,7 @@ internal sealed class SettingsMocks
             {
                 Stored = new UserPreferences(request.PollInterval, request.RemoveOldEditors, request.DefaultUpgradeMode, request.StartAtLogin, request.NotifyAboutMinorReleases)
                 {
+                    NotifyAboutAppReleases = request.NotifyAboutAppReleases,
                     Theme = request.Theme,
                     AccentColour = request.AccentColour,
                 };

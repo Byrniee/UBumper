@@ -3,6 +3,7 @@
         xmlns:main="using:UBumper.Desktop.ViewModels.Main"
         xmlns:vm="using:UBumper.Desktop.ViewModels"
         xmlns:uf="using:UBumper.Desktop.ViewModels.UpdateFlow"
+        xmlns:notes="using:UBumper.Desktop.ViewModels.ReleaseNotes"
         xmlns:snooze="using:UBumper.Abstractions.Updates.SnoozeUpdate"
         x:Class="UBumper.Desktop.Views.MainWindow"
         x:DataType="main:MainViewModel"
@@ -276,6 +277,45 @@
         <TextBlock Classes="error" Text="{Binding ErrorMessage}" IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
       </StackPanel>
     </DataTemplate>
+
+    <!-- A newer U-Bumper -->
+    <DataTemplate DataType="main:AppReleaseViewModel">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="28,24,28,16">
+          <TextBlock Classes="h1" Text="{Binding Title}" />
+          <TextBlock Classes="subtle" Text="{Binding DetailText}" />
+        </StackPanel>
+
+        <Border DockPanel.Dock="Bottom" Padding="28,14" Background="{DynamicResource UBFooterBrush}"
+                BorderBrush="{DynamicResource UBBorderBrush}" BorderThickness="0,1,0,0">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Classes="error" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,16,0" Text="{Binding ErrorMessage}"
+                       IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <Button Grid.Column="1" Classes="primary" Content="Download" Command="{Binding DownloadCommand}" />
+          </Grid>
+        </Border>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="28,0,28,16">
+          <Border Classes="card" Padding="18,12,18,16" VerticalAlignment="Top" IsVisible="{Binding HasNotes}">
+            <ItemsControl ItemsSource="{Binding Blocks}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <StackPanel Spacing="6" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="notes:ReleaseNoteBlock">
+                  <Grid ColumnDefinitions="Auto,*" Margin="{Binding Margin}">
+                    <TextBlock Text="•" Margin="2,0,10,0" IsVisible="{Binding IsBullet}" />
+                    <TextBlock Grid.Column="1" FontWeight="{Binding Weight}" Text="{Binding Text}" TextWrapping="Wrap" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </Border>
+        </ScrollViewer>
+      </DockPanel>
+    </DataTemplate>
   </Window.DataTemplates>
 
   <Grid ColumnDefinitions="248,*">
@@ -309,6 +349,13 @@
               </ListBox.ItemTemplate>
             </ListBox>
             <TextBlock Classes="caps" Text="NEWS" Margin="10,16,10,4" IsVisible="{Binding HasNews}" />
+            <ListBox Classes="nav" ItemsSource="{Binding AppReleases}" SelectedItem="{Binding SelectedAppRelease}" IsVisible="{Binding AppReleases.Count}">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="main:AppReleaseViewModel">
+                  <TextBlock Text="{Binding SidebarText}" TextTrimming="CharacterEllipsis" />
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
             <ListBox Classes="nav" ItemsSource="{Binding News}" SelectedItem="{Binding SelectedNews}" IsVisible="{Binding HasNews}">
               <ListBox.ItemTemplate>
                 <DataTemplate x:DataType="vm:MinorNotificationViewModel">

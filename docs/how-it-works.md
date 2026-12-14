@@ -8,6 +8,7 @@ U-Bumper checks a few seconds after it starts, then at the **Check for updates**
 
 - a status line: checking, up to date (with the time of the last check), how many updates are waiting, Unity CLI not found or too old, or that the last check failed (with the reason underneath);
 - one item per waiting update and per minor-release notice, which opens the U-Bumper window at it;
+- **U-Bumper 1.1.0 is available** when there is a newer U-Bumper, which opens the window at its release notes;
 - **Open U-Bumper**, **Check now**, **Settings…** and **Quit U-Bumper**;
 - **How to install the Unity CLI…** when the CLI is missing or older than 1.3.
 
@@ -22,7 +23,7 @@ Only one copy of U-Bumper runs at a time: a second launch exits straight away (i
 The window has a sidebar on the left and the selected item on the right. Only one is open at a time; opening it again brings it to the front.
 
 - **Updates** lists one entry per release line with a waiting patch, such as `6000.3 → 30f1`, with the number of projects behind it.
-- **News** lists minor-release notices. Each has **Release notes** and **Got it**, which hides it for good.
+- **News** lists a newer U-Bumper, if there is one, and minor-release notices. A notice has **Release notes** and **Got it**, which hides it for good.
 - At the bottom: **Settings**, the status of the last check and **Check now**.
 - With nothing waiting, it says you're up to date.
 
@@ -42,6 +43,18 @@ The main button reads **Install and update 4 projects** (or **Update 4 projects*
 3. **Sums up** what was updated, skipped and failed (with the reasons), and whether each old editor was removed or, if not, why. **Done** clears the entry and runs a new check.
 
 Each old version is checked on its own. It is removed only when **Remove the old editor once no project uses it** is on (and the box was left ticked), and only when nothing needs it any more: never the new version, never the Unity CLI's default editor, never a version a running editor uses, and never a version any registered project still records in its own `ProjectVersion.txt` (Unity Hub's own list can be out of date after a Quick move). A project whose folder cannot be read counts with the version Unity Hub lists, so the editor is kept. If any of this cannot be checked, the editor is kept.
+
+## New versions of U-Bumper
+
+At each check, and on **Check now**, U-Bumper also asks GitHub for its latest release (`https://api.github.com/repos/Byrniee/UBumper/releases/latest`). This does not depend on the Unity CLI. The request identifies itself only as `U-Bumper` and sends nothing about you or your projects. Beta releases are ignored.
+
+When the release is newer than the copy you are running:
+
+- **News** lists it, with the release notes and a **Download** button that opens the release page. U-Bumper never downloads or installs anything itself;
+- the tray menu shows **U-Bumper 1.1.0 is available**;
+- a notification appears once for that release, with **Open** (the window at the release notes) and ✕.
+
+The entry and menu item stay until you are up to date. The notes are those of the latest release only, shown as plain text. If GitHub cannot be reached, nothing changes and no error is shown. Turn all of this off with **Tell me when a new version of U-Bumper comes out** in Settings.
 
 ## How updates are worked out
 
@@ -64,6 +77,7 @@ Each old version is checked on its own. It is removed only when **Remove the old
 | Accent colour | Teal | Teal, Blue, Indigo, Purple, Pink, Orange, Green or Graphite |
 | Check for updates | every 6 hours | every hour, 3 hours, 6 hours, 12 hours, day or 7 days |
 | Tell me when a new minor release comes out | on | on or off |
+| Tell me when a new version of U-Bumper comes out | on | on or off |
 | Default upgrade mode | Quick | Quick or Full |
 | Remove the old editor once no project uses it | on | on or off |
 | Start U-Bumper when I log in | off | on or off |
@@ -88,7 +102,7 @@ Turning **Start U-Bumper when I log in** on adds an entry that starts this copy 
 
 If the operating system refuses the change, Settings shows why and saves nothing, so the setting always matches the entry. Each time U-Bumper starts it checks the entry against the setting: an entry that points at a different or missing copy (after you move or reinstall U-Bumper) is replaced, one you removed by hand comes back while the setting is on, and one left behind while the setting is off is removed. Start at login needs the U-Bumper app itself; it is refused when U-Bumper runs through `dotnet UBumper.dll`. On Windows, if you turn U-Bumper off under Startup apps, Windows keeps the entry but skips it; turn it back on there.
 
-Settings (`preferences.json`) and skipped, snoozed and announced versions and pinned projects (`update-state.json`) are kept in `%APPDATA%\UBumper` on Windows, `~/Library/Application Support/UBumper` on macOS and `$XDG_CONFIG_HOME/ubumper` (or `~/.config/ubumper`) on Linux. If a file cannot be read, U-Bumper renames it to `.bak` and starts from the defaults.
+Settings (`preferences.json`) and skipped, snoozed and announced versions (of Unity and U-Bumper) and pinned projects (`update-state.json`) are kept in `%APPDATA%\UBumper` on Windows, `~/Library/Application Support/UBumper` on macOS and `$XDG_CONFIG_HOME/ubumper` (or `~/.config/ubumper`) on Linux. If a file cannot be read, U-Bumper renames it to `.bak` and starts from the defaults.
 
 | Environment variable | Effect |
 |---|---|

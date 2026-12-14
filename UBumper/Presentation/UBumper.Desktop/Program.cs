@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using UBumper.Abstractions.Platform;
 using UBumper.Application;
+using UBumper.GitHub;
 using UBumper.Persistence;
 using UBumper.Platform;
 using UBumper.Scheduling;
@@ -27,6 +28,7 @@ internal static class Program
         builder.Services
             .AddApplication()
             .AddUnityCli()
+            .AddGitHub()
             .AddPersistence()
             .AddPlatform()
             .AddScheduling()

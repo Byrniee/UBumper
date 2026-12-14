@@ -94,6 +94,8 @@
             </Grid>
             <CheckBox IsChecked="{Binding NotifyAboutMinorReleases}" IsEnabled="{Binding IsLoaded}"
                       Content="Tell me when a new minor release (such as 6000.4) comes out" />
+            <CheckBox IsChecked="{Binding NotifyAboutAppReleases}" IsEnabled="{Binding IsLoaded}"
+                      Content="Tell me when a new version of U-Bumper comes out" />
           </StackPanel>
         </Border>
 

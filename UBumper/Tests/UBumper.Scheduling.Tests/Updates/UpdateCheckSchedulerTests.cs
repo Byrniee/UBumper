@@ -1,6 +1,7 @@
 using Moq;
 using UBumper.Abstractions.Cli.CheckCliAvailable;
 using UBumper.Abstractions.Preferences.GetPreferences;
+using UBumper.Abstractions.Updates.CheckForAppRelease;
 using UBumper.Abstractions.Updates.CheckForUpdates;
 using UBumper.Domain.Preferences;
 using UBumper.Domain.Results;
@@ -325,6 +326,44 @@ public sealed class UpdateCheckSchedulerTests
 
         // Assert
         harness.VerifyChecks(2);
+        await harness.StopAsync();
+    }
+
+    [Fact]
+    public async Task RunAsync_ReportsTheAppRelease_WhenTheCliIsMissing()
+    {
+        // Arrange
+        using SchedulerHarness harness = new();
+        harness.CheckCli
+            .Setup(handler => handler.HandleAsync(It.IsAny<CheckCliAvailableRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(OperationResult<CheckCliAvailableResponse>.Success(new CheckCliAvailableResponse(CliAvailability.NotFound, null, new Version(1, 3))));
+
+        // Act
+        harness.StartScheduler();
+        harness.Time.Advance(UpdateCheckScheduler.StartupDelay);
+        await harness.Observer.NextAsync(ObservedEventKind.Started);
+        await harness.Observer.NextAsync(ObservedEventKind.CliUnavailable);
+        await harness.Observer.NextAsync(ObservedEventKind.Scheduled);
+
+        // Assert
+        Assert.Single(harness.Observer.AppReleases);
+        await harness.StopAsync();
+    }
+
+    [Fact]
+    public async Task RunAsync_LeavesTheUnityCheckAlone_WhenLookingForTheAppReleaseFails()
+    {
+        // Arrange
+        using SchedulerHarness harness = new();
+        harness.CheckForAppRelease
+            .Setup(handler => handler.HandleAsync(It.IsAny<CheckForAppReleaseRequest>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("boom"));
+
+        // Act
+        await harness.RunFirstCheckAsync();
+
+        // Assert
+        Assert.Empty(harness.Observer.AppReleases);
         await harness.StopAsync();
     }
 }

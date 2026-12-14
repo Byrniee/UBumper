@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using UBumper.Abstractions.Cli.CheckCliAvailable;
 using UBumper.Abstractions.Platform;
+using UBumper.Abstractions.Updates.CheckForAppRelease;
 using UBumper.Abstractions.Updates.CheckForUpdates;
 using UBumper.Abstractions.Updates.Monitoring;
 using UBumper.Desktop.Mapping;
@@ -40,6 +41,7 @@ internal sealed partial class TrayViewModel : ObservableObject, IUpdateCheckObse
     private CheckCliAvailableResponse? _cli;
     private OperationError? _lastError;
     private DateTimeOffset? _lastCheckedAt;
+    private AvailableAppRelease? _appRelease;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="TrayViewModel"/> class.
@@ -178,6 +180,23 @@ internal sealed partial class TrayViewModel : ObservableObject, IUpdateCheckObse
     }
 
     /// <inheritdoc />
+    public void AppReleaseChecked(CheckForAppReleaseResponse response)
+    {
+        ArgumentNullException.ThrowIfNull(response);
+
+        _appRelease = response.Release;
+        string? key = _appRelease is null ? null : AppReleaseNotificationViewModel.KeyFor(_appRelease);
+        Notifications.RemoveWhere(notification => notification is AppReleaseNotificationViewModel && notification.Key != key);
+
+        // The window hears of the release first, so the popup's Open button has a page to show.
+        Refresh();
+        if (_appRelease is not null && response.ShouldNotify)
+        {
+            Notifications.Enqueue(_factory.CreateAppRelease(_appRelease));
+        }
+    }
+
+    /// <inheritdoc />
     public void NextCheckScheduled(DateTimeOffset dueAt)
     {
         NextCheckAt = dueAt;
@@ -235,6 +254,12 @@ internal sealed partial class TrayViewModel : ObservableObject, IUpdateCheckObse
     /// Opens the main window.
     /// </summary>
     [RelayCommand]
+    private void ShowAppRelease()
+    {
+        _mainWindow.ShowAppRelease();
+    }
+
+    [RelayCommand]
     private void OpenMainWindow()
     {
         _mainWindow.Show();
@@ -273,7 +298,10 @@ internal sealed partial class TrayViewModel : ObservableObject, IUpdateCheckObse
         HasPendingUpdates = _updates.Count > 0;
         StatusText = WorkOutStatusText();
         MenuEntries = BuildMenu();
-        _mainWindow.Refresh(new UpdatesSnapshot([.. _updates], [.. _minorNotices], StatusText, IsChecking, _lastCheckedAt));
+        _mainWindow.Refresh(new UpdatesSnapshot([.. _updates], [.. _minorNotices], StatusText, IsChecking, _lastCheckedAt)
+        {
+            AppRelease = _appRelease,
+        });
     }
 
     private TrayState WorkOutState()
@@ -337,7 +365,7 @@ internal sealed partial class TrayViewModel : ObservableObject, IUpdateCheckObse
             entries.Add(MenuEntry.Label(Shorten("Could not check " + lines), string.Join(Environment.NewLine, _problems.Select(problem => problem.Error.Message))));
         }
 
-        if (_updates.Count > 0 || _minorNotices.Count > 0)
+        if (_updates.Count > 0 || _minorNotices.Count > 0 || _appRelease is not null)
         {
             entries.Add(MenuEntry.Separator);
             foreach (PatchUpdate update in _updates)
@@ -348,6 +376,11 @@ internal sealed partial class TrayViewModel : ObservableObject, IUpdateCheckObse
             foreach (MinorReleaseNotice notice in _minorNotices)
             {
                 entries.Add(new MenuEntry(notice.MapToMinorNotification().MenuHeader, ShowMinorNoticeCommand, notice));
+            }
+
+            if (_appRelease is not null)
+            {
+                entries.Add(new MenuEntry($"U-Bumper {_appRelease.Version} is available", ShowAppReleaseCommand));
             }
         }
 

@@ -1,3 +1,4 @@
+using UBumper.Domain.AppReleases;
 using UBumper.Domain.Versions;
 
 namespace UBumper.Domain.Updates;
@@ -68,6 +69,25 @@ public sealed record UpdateState
     public IReadOnlySet<string> PinnedProjects { get; }
 
     /// <summary>
+    /// Gets the newest release of U-Bumper the user has been shown a notification about, if any.
+    /// </summary>
+    public AppVersion? NotifiedAppRelease { get; private init; }
+
+    /// <summary>
+    /// Returns a copy with a release of U-Bumper recorded as announced.
+    /// </summary>
+    /// <param name="version">The release's version.</param>
+    /// <returns>The changed state.</returns>
+    public UpdateState WithNotifiedAppRelease(AppVersion version)
+    {
+        ArgumentNullException.ThrowIfNull(version);
+        return new UpdateState(SkippedVersions, Snoozes, NotifiedMinorReleases, PinnedProjects, SnoozesUntilOpened)
+        {
+            NotifiedAppRelease = version,
+        };
+    }
+
+    /// <summary>
     /// Gets whether the user skipped a version.
     /// </summary>
     /// <param name="version">The version.</param>
@@ -115,7 +135,10 @@ public sealed record UpdateState
             Snoozes.Where(snooze => snooze.Key != version),
             NotifiedMinorReleases,
             PinnedProjects,
-            SnoozesUntilOpened.Where(snooze => snooze.Key != version));
+            SnoozesUntilOpened.Where(snooze => snooze.Key != version))
+        {
+            NotifiedAppRelease = NotifiedAppRelease,
+        };
     }
 
     /// <summary>
@@ -136,7 +159,10 @@ public sealed record UpdateState
                 .Append(new KeyValuePair<EditorVersion, DateTimeOffset>(version, until)),
             NotifiedMinorReleases,
             PinnedProjects,
-            SnoozesUntilOpened.Where(snooze => snooze.Key != version));
+            SnoozesUntilOpened.Where(snooze => snooze.Key != version))
+        {
+            NotifiedAppRelease = NotifiedAppRelease,
+        };
     }
 
     /// <summary>
@@ -156,7 +182,10 @@ public sealed record UpdateState
             PinnedProjects,
             SnoozesUntilOpened
                 .Where(snooze => snooze.Key != version)
-                .Append(new KeyValuePair<EditorVersion, DateTimeOffset>(version, now)));
+                .Append(new KeyValuePair<EditorVersion, DateTimeOffset>(version, now)))
+        {
+            NotifiedAppRelease = NotifiedAppRelease,
+        };
     }
 
     /// <summary>
@@ -174,7 +203,10 @@ public sealed record UpdateState
             Snoozes,
             NotifiedMinorReleases,
             PinnedProjects,
-            SnoozesUntilOpened.Where(snooze => !removed.Contains(snooze)));
+            SnoozesUntilOpened.Where(snooze => !removed.Contains(snooze)))
+        {
+            NotifiedAppRelease = NotifiedAppRelease,
+        };
     }
 
     /// <summary>
@@ -190,7 +222,10 @@ public sealed record UpdateState
             Snoozes,
             NotifiedMinorReleases,
             PinnedProjects,
-            SnoozesUntilOpened);
+            SnoozesUntilOpened)
+        {
+            NotifiedAppRelease = NotifiedAppRelease,
+        };
     }
 
     /// <summary>
@@ -206,7 +241,10 @@ public sealed record UpdateState
             Snoozes.Where(snooze => snooze.Key != version),
             NotifiedMinorReleases,
             PinnedProjects,
-            SnoozesUntilOpened.Where(snooze => snooze.Key != version));
+            SnoozesUntilOpened.Where(snooze => snooze.Key != version))
+        {
+            NotifiedAppRelease = NotifiedAppRelease,
+        };
     }
 
     /// <summary>
@@ -216,7 +254,10 @@ public sealed record UpdateState
     /// <returns>The changed state.</returns>
     public UpdateState WithNotifiedMinorRelease(ReleaseLine line)
     {
-        return new UpdateState(SkippedVersions, Snoozes, NotifiedMinorReleases.Append(line), PinnedProjects, SnoozesUntilOpened);
+        return new UpdateState(SkippedVersions, Snoozes, NotifiedMinorReleases.Append(line), PinnedProjects, SnoozesUntilOpened)
+        {
+            NotifiedAppRelease = NotifiedAppRelease,
+        };
     }
 
     /// <summary>
@@ -244,6 +285,9 @@ public sealed record UpdateState
             Snoozes,
             NotifiedMinorReleases,
             isPinned ? others.Append(projectPath) : others,
-            SnoozesUntilOpened);
+            SnoozesUntilOpened)
+        {
+            NotifiedAppRelease = NotifiedAppRelease,
+        };
     }
 }

@@ -49,6 +49,12 @@ public sealed record UserPreferences(
         NotifyAboutMinorReleases: true);
 
     /// <summary>
+    /// Gets or initializes a value indicating whether U-Bumper looks for, and tells the user about, new releases of
+    /// itself. On unless turned off.
+    /// </summary>
+    public bool NotifyAboutAppReleases { get; init; } = true;
+
+    /// <summary>
     /// Gets the colour scheme of the windows. Follows the operating system unless set.
     /// </summary>
     public AppTheme Theme { get; init; } = AppTheme.System;

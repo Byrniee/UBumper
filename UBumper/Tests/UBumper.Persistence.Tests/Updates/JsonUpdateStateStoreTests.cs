@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using Moq;
+using UBumper.Domain.AppReleases;
 using UBumper.Domain.Results;
 using UBumper.Domain.Updates;
 using UBumper.Domain.Versions;
@@ -31,7 +32,9 @@ public sealed class JsonUpdateStateStoreTests : IDisposable
         UpdateState saved = UpdateState.Empty
             .WithSkipped(EditorVersion.Parse("2022.3.62f2"))
             .WithSnooze(EditorVersion.Parse("6000.3.30f1"), new DateTimeOffset(2026, 12, 10, 19, 0, 0, TimeSpan.FromHours(1)), Now)
-            .WithNotifiedMinorRelease(new ReleaseLine(6000, 7));
+            .WithNotifiedMinorRelease(new ReleaseLine(6000, 7))
+            .WithNotifiedAppRelease(new AppVersion(1, 1, 0))
+            .WithPinned("/projects/alpha", true);
         await CreateStore().SaveAsync(saved, Token);
 
         // Act
@@ -44,6 +47,7 @@ public sealed class JsonUpdateStateStoreTests : IDisposable
         Assert.Equal(EditorVersion.Parse("6000.3.30f1"), snooze.Key);
         Assert.Equal(new DateTimeOffset(2026, 12, 10, 18, 0, 0, TimeSpan.Zero), snooze.Value);
         Assert.Equal([new ReleaseLine(6000, 7)], result.Value.NotifiedMinorReleases);
+        Assert.Equal(new AppVersion(1, 1, 0), result.Value.NotifiedAppRelease);
     }
 
     [Fact]

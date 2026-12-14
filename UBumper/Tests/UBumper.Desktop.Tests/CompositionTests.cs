@@ -3,6 +3,7 @@ using Microsoft.Extensions.Hosting;
 using UBumper.Abstractions.Updates.Monitoring;
 using UBumper.Application;
 using UBumper.Desktop.ViewModels;
+using UBumper.GitHub;
 using UBumper.Persistence;
 using UBumper.Platform;
 using UBumper.Scheduling;
@@ -21,6 +22,7 @@ public sealed class CompositionTests
         builder.Services
             .AddApplication()
             .AddUnityCli()
+            .AddGitHub()
             .AddPersistence()
             .AddPlatform()
             .AddScheduling()

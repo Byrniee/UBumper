@@ -7,6 +7,7 @@ using UBumper.Desktop.ViewModels.Main;
 using UBumper.Desktop.ViewModels.Settings;
 using UBumper.Desktop.ViewModels.UpdateFlow;
 using UBumper.Desktop.Views;
+using UBumper.Domain.AppReleases;
 
 namespace UBumper.Desktop;
 
@@ -22,6 +23,7 @@ internal static class DesktopServiceCollectionExtensions
     /// <returns>The same service collection, for chaining.</returns>
     public static IServiceCollection AddDesktop(this IServiceCollection services)
     {
+        services.AddSingleton<IRunningAppVersion, AssemblyRunningAppVersion>();
         services.AddSingleton<NotificationQueue>();
         services.AddSingleton<INotificationViewModelFactory, NotificationViewModelFactory>();
         services.AddSingleton<IUiDispatcher, AvaloniaUiDispatcher>();

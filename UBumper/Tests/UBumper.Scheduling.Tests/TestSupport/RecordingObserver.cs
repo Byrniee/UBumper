@@ -1,5 +1,6 @@
 using System.Threading.Channels;
 using UBumper.Abstractions.Cli.CheckCliAvailable;
+using UBumper.Abstractions.Updates.CheckForAppRelease;
 using UBumper.Abstractions.Updates.CheckForUpdates;
 using UBumper.Abstractions.Updates.Monitoring;
 using UBumper.Domain.Results;
@@ -14,6 +15,13 @@ internal sealed class RecordingObserver : IUpdateCheckObserver
     private static readonly TimeSpan WaitTimeout = TimeSpan.FromSeconds(10);
 
     private readonly Channel<ObservedEvent> _events = Channel.CreateUnbounded<ObservedEvent>();
+
+    public List<CheckForAppReleaseResponse> AppReleases { get; } = [];
+
+    public void AppReleaseChecked(CheckForAppReleaseResponse response)
+    {
+        AppReleases.Add(response);
+    }
 
     public void CheckStarted()
     {

@@ -20,7 +20,7 @@ public sealed class MainWindowLauncherTests
     {
         _viewModels
             .Setup(factory => factory.Create())
-            .Returns(() => new MainViewModel(_flow.Factory, _desktop.Factory.CreateMinor, _desktop.Trigger.Object, _desktop.Settings.Object));
+            .Returns(() => new MainViewModel(_flow.Factory, _desktop.Factory.CreateMinor, release => new AppReleaseViewModel(release, _desktop.UrlLauncher.Object), _desktop.Trigger.Object, _desktop.Settings.Object));
         _windows
             .Setup(factory => factory.Create(It.IsAny<MainViewModel>()))
             .Returns((MainViewModel viewModel) =>

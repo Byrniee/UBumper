@@ -22,6 +22,7 @@ internal static class UpdatePreferencesRequestMapping
             request.StartAtLogin,
             request.NotifyAboutMinorReleases)
         {
+            NotifyAboutAppReleases = request.NotifyAboutAppReleases,
             Theme = request.Theme,
             AccentColour = request.AccentColour,
         };

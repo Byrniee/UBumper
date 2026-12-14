@@ -1,3 +1,4 @@
+using UBumper.Abstractions.Updates.CheckForAppRelease;
 using UBumper.Abstractions.Updates.CheckForUpdates;
 
 namespace UBumper.Desktop.ViewModels;
@@ -20,4 +21,11 @@ internal interface INotificationViewModelFactory
     /// <param name="notice">The notice.</param>
     /// <returns>The popup.</returns>
     MinorNotificationViewModel CreateMinor(MinorReleaseNotice notice);
+
+    /// <summary>
+    /// Creates the popup about a newer U-Bumper.
+    /// </summary>
+    /// <param name="release">The release.</param>
+    /// <returns>The popup's view model.</returns>
+    AppReleaseNotificationViewModel CreateAppRelease(AvailableAppRelease release);
 }

@@ -1,3 +1,4 @@
+using UBumper.Domain.AppReleases;
 using UBumper.Domain.Updates;
 using UBumper.Domain.Versions;
 using UBumper.Persistence.Json;
@@ -53,6 +54,9 @@ internal static class UpdateStateDocumentMapping
         }
 
         List<string> pinned = (document.PinnedProjects ?? []).Where(path => !string.IsNullOrWhiteSpace(path)).ToList();
-        return new UpdateState(skipped, snoozes, notified, pinned, untilOpened);
+        UpdateState state = new(skipped, snoozes, notified, pinned, untilOpened);
+        return AppVersion.TryParse(document.NotifiedAppRelease, out AppVersion? appRelease)
+            ? state.WithNotifiedAppRelease(appRelease)
+            : state;
     }
 }

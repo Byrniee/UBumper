@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using UBumper.Abstractions.Updates.CheckForAppRelease;
 using UBumper.Abstractions.Updates.CheckForUpdates;
 using UBumper.Abstractions.Updates.Monitoring;
 using UBumper.Desktop.Services;
@@ -17,6 +18,7 @@ internal sealed partial class MainViewModel : ObservableObject
 {
     private readonly IUpdateViewModelFactory _pages;
     private readonly Func<MinorReleaseNotice, MinorNotificationViewModel> _createNews;
+    private readonly Func<AvailableAppRelease, AppReleaseViewModel> _createAppRelease;
     private readonly IUpdateCheckTrigger _checkTrigger;
     private readonly ISettingsLauncher _settings;
     private readonly Dictionary<EditorVersion, int> _resolved = [];
@@ -30,16 +32,19 @@ internal sealed partial class MainViewModel : ObservableObject
     /// </summary>
     /// <param name="pages">Creates a release line's page.</param>
     /// <param name="createNews">Creates a minor release's page.</param>
+    /// <param name="createAppRelease">Makes the page about a newer U-Bumper.</param>
     /// <param name="checkTrigger">Starts an update check.</param>
     /// <param name="settings">Opens the settings.</param>
     public MainViewModel(
         IUpdateViewModelFactory pages,
         Func<MinorReleaseNotice, MinorNotificationViewModel> createNews,
+        Func<AvailableAppRelease, AppReleaseViewModel> createAppRelease,
         IUpdateCheckTrigger checkTrigger,
         ISettingsLauncher settings)
     {
         _pages = pages;
         _createNews = createNews;
+        _createAppRelease = createAppRelease;
         _checkTrigger = checkTrigger;
         _settings = settings;
     }
@@ -53,6 +58,17 @@ internal sealed partial class MainViewModel : ObservableObject
     /// Gets the new minor releases.
     /// </summary>
     public ObservableCollection<MinorNotificationViewModel> News { get; } = [];
+
+    /// <summary>
+    /// Gets the newer U-Bumper, listed above the Unity news. It holds one entry at most.
+    /// </summary>
+    public ObservableCollection<AppReleaseViewModel> AppReleases { get; } = [];
+
+    /// <summary>
+    /// Gets or sets the newer U-Bumper's sidebar entry, when its page is the one shown.
+    /// </summary>
+    [ObservableProperty]
+    public partial AppReleaseViewModel? SelectedAppRelease { get; set; }
 
     /// <summary>
     /// Gets or sets the selected release line.
@@ -171,7 +187,23 @@ internal sealed partial class MainViewModel : ObservableObject
             News.Add(news);
         }
 
+        RefreshAppRelease(snapshot.AppRelease);
         UpdateShape();
+    }
+
+    /// <summary>
+    /// Shows the page about the newer U-Bumper, when there is one.
+    /// </summary>
+    public void SelectAppRelease()
+    {
+        if (AppReleases.Count > 0)
+        {
+            SelectedAppRelease = AppReleases[0];
+        }
+        else if (CurrentPage is null)
+        {
+            SelectFirst();
+        }
     }
 
     /// <summary>
@@ -242,14 +274,11 @@ internal sealed partial class MainViewModel : ObservableObject
     {
         if (value is null)
         {
-            if (SelectedNews is null)
-            {
-                CurrentPage = null;
-            }
-
+            ClearPageWhenNothingSelected();
             return;
         }
 
+        SelectedAppRelease = null;
         SelectedNews = null;
         CurrentPage = value;
         _ = value.LoadCommand.ExecuteAsync(null);
@@ -259,17 +288,56 @@ internal sealed partial class MainViewModel : ObservableObject
     {
         if (value is null)
         {
-            if (SelectedLine is null)
-            {
-                CurrentPage = null;
-            }
+            ClearPageWhenNothingSelected();
+            return;
+        }
 
+        SelectedAppRelease = null;
+        SelectedLine = null;
+        CurrentPage = value;
+        _ = value.OnShownAsync(CancellationToken.None);
+    }
+
+    partial void OnSelectedAppReleaseChanged(AppReleaseViewModel? value)
+    {
+        if (value is null)
+        {
+            ClearPageWhenNothingSelected();
             return;
         }
 
         SelectedLine = null;
+        SelectedNews = null;
         CurrentPage = value;
-        _ = value.OnShownAsync(CancellationToken.None);
+    }
+
+    private void ClearPageWhenNothingSelected()
+    {
+        if (SelectedLine is null && SelectedNews is null && SelectedAppRelease is null)
+        {
+            CurrentPage = null;
+        }
+    }
+
+    private void RefreshAppRelease(AvailableAppRelease? release)
+    {
+        AppReleaseViewModel? shown = AppReleases.FirstOrDefault();
+        if (shown?.Release == release)
+        {
+            return;
+        }
+
+        bool wasSelected = shown is not null && ReferenceEquals(SelectedAppRelease, shown);
+        AppReleases.Clear();
+        SelectedAppRelease = null;
+        if (release is not null)
+        {
+            AppReleases.Add(_createAppRelease(release));
+            if (wasSelected)
+            {
+                SelectedAppRelease = AppReleases[0];
+            }
+        }
     }
 
     private UpdateViewModel CreateLine(PatchUpdate update)
@@ -321,8 +389,8 @@ internal sealed partial class MainViewModel : ObservableObject
 
     private void UpdateShape()
     {
-        HasNews = News.Count > 0;
-        IsEmpty = Lines.Count == 0 && News.Count == 0;
+        HasNews = News.Count > 0 || AppReleases.Count > 0;
+        IsEmpty = Lines.Count == 0 && !HasNews;
         if (CurrentPage is null)
         {
             SelectFirst();
@@ -334,6 +402,10 @@ internal sealed partial class MainViewModel : ObservableObject
         if (Lines.Count > 0)
         {
             SelectedLine = Lines[0];
+        }
+        else if (AppReleases.Count > 0)
+        {
+            SelectedAppRelease = AppReleases[0];
         }
         else if (News.Count > 0)
         {

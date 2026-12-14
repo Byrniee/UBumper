@@ -1,3 +1,4 @@
+using UBumper.Abstractions.Updates.CheckForAppRelease;
 using UBumper.Abstractions.Updates.CheckForUpdates;
 
 namespace UBumper.Desktop.ViewModels.Main;
@@ -21,4 +22,9 @@ internal sealed record UpdatesSnapshot(
     /// Gets the snapshot before the first check.
     /// </summary>
     public static UpdatesSnapshot Empty { get; } = new([], [], "Waiting for the first check…", false, null);
+
+    /// <summary>
+    /// Gets the newer U-Bumper to offer, if any.
+    /// </summary>
+    public AvailableAppRelease? AppRelease { get; init; }
 }

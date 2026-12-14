@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using UBumper.Abstractions.Cli.CheckCliAvailable;
 using UBumper.Abstractions.Handlers;
 using UBumper.Abstractions.Preferences.GetPreferences;
+using UBumper.Abstractions.Updates.CheckForAppRelease;
 using UBumper.Abstractions.Updates.CheckForUpdates;
 using UBumper.Abstractions.Updates.Monitoring;
 using UBumper.Domain.Preferences;
@@ -25,6 +26,7 @@ internal sealed class UpdateCheckScheduler
 
     private readonly IRequestHandler<CheckCliAvailableRequest, CheckCliAvailableResponse> _checkCli;
     private readonly IRequestHandler<CheckForUpdatesRequest, CheckForUpdatesResponse> _checkForUpdates;
+    private readonly IRequestHandler<CheckForAppReleaseRequest, CheckForAppReleaseResponse> _checkForAppRelease;
     private readonly IRequestHandler<GetPreferencesRequest, GetPreferencesResponse> _getPreferences;
     private readonly IUpdateCheckObserver _observer;
     private readonly TimeProvider _timeProvider;
@@ -36,6 +38,7 @@ internal sealed class UpdateCheckScheduler
     /// </summary>
     /// <param name="checkCli">Checks that the Unity CLI is usable.</param>
     /// <param name="checkForUpdates">Runs the update check.</param>
+    /// <param name="checkForAppRelease">Looks for a newer U-Bumper.</param>
     /// <param name="getPreferences">Reads the poll interval.</param>
     /// <param name="observer">Hears the results.</param>
     /// <param name="signal">Carries "check now" requests.</param>
@@ -44,6 +47,7 @@ internal sealed class UpdateCheckScheduler
     public UpdateCheckScheduler(
         IRequestHandler<CheckCliAvailableRequest, CheckCliAvailableResponse> checkCli,
         IRequestHandler<CheckForUpdatesRequest, CheckForUpdatesResponse> checkForUpdates,
+        IRequestHandler<CheckForAppReleaseRequest, CheckForAppReleaseResponse> checkForAppRelease,
         IRequestHandler<GetPreferencesRequest, GetPreferencesResponse> getPreferences,
         IUpdateCheckObserver observer,
         UpdateCheckSignal signal,
@@ -52,6 +56,7 @@ internal sealed class UpdateCheckScheduler
     {
         _checkCli = checkCli;
         _checkForUpdates = checkForUpdates;
+        _checkForAppRelease = checkForAppRelease;
         _getPreferences = getPreferences;
         _observer = observer;
         _signal = signal;
@@ -97,6 +102,9 @@ internal sealed class UpdateCheckScheduler
     private async Task CheckAsync(CancellationToken cancellationToken)
     {
         _signal.CheckStarting();
+
+        // Runs beside the Unity check, and whether or not that one can run at all.
+        Task<CheckForAppReleaseResponse?> appRelease = CheckAppReleaseAsync(cancellationToken);
         try
         {
             _observer.CheckStarted();
@@ -139,7 +147,30 @@ internal sealed class UpdateCheckScheduler
         }
         finally
         {
+            CheckForAppReleaseResponse? release = await appRelease.ConfigureAwait(false);
+            if (release is not null)
+            {
+                _observer.AppReleaseChecked(release);
+            }
+
             _signal.CheckFinished();
+        }
+    }
+
+    // A failure here is only logged: it never affects the Unity check or its messages.
+    private async Task<CheckForAppReleaseResponse?> CheckAppReleaseAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            OperationResult<CheckForAppReleaseResponse> result = await _checkForAppRelease
+                .HandleAsync(new CheckForAppReleaseRequest(), cancellationToken)
+                .ConfigureAwait(false);
+            return result.IsSuccess ? result.Value : null;
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+        {
+            _logger.LogWarning(exception, "Looking for a newer U-Bumper failed unexpectedly");
+            return null;
         }
     }
 
