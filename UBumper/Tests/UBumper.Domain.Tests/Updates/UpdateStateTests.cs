@@ -21,6 +21,78 @@ public sealed class UpdateStateTests
     }
 
     [Fact]
+    public void IsSnoozed_HidesTheWholeLine_WhenSnoozedUntilAProjectIsOpened()
+    {
+        // Arrange
+        UpdateState state = UpdateState.Empty.WithSnoozeUntilOpened(Target, Now);
+
+        // Act / Assert
+        Assert.True(state.IsSnoozed(Target, Now.AddYears(1)));
+        Assert.True(state.IsSnoozed(EditorVersion.Parse("6000.3.31f1"), Now));
+        Assert.False(state.IsSnoozed(EditorVersion.Parse("6000.4.1f1"), Now));
+    }
+
+    [Fact]
+    public void WithSnoozeUntilOpened_ReplacesTheTimedSnooze_WhenTheVersionHadOne()
+    {
+        // Arrange
+        UpdateState state = UpdateState.Empty.WithSnooze(Target, Now.AddHours(1), Now);
+
+        // Act
+        UpdateState changed = state.WithSnoozeUntilOpened(Target, Now);
+
+        // Assert
+        Assert.Empty(changed.Snoozes);
+        Assert.Equal(Now, changed.SnoozesUntilOpened[Target]);
+    }
+
+    [Fact]
+    public void WithoutSnoozeAndWithSkipped_EndTheSnoozeUntilOpened_WhenTheVersionHasOne()
+    {
+        // Arrange
+        UpdateState state = UpdateState.Empty.WithSnoozeUntilOpened(Target, Now);
+
+        // Act / Assert
+        Assert.Empty(state.WithoutSnooze(Target).SnoozesUntilOpened);
+        Assert.Empty(state.WithSkipped(Target).SnoozesUntilOpened);
+        Assert.Empty(state.WithSnooze(Target, Now.AddHours(1), Now).SnoozesUntilOpened);
+    }
+
+    [Fact]
+    public void WithoutSnoozesUntilOpened_KeepsANewerSnooze_WhenTheVersionWasSnoozedAgain()
+    {
+        // Arrange
+        UpdateState older = UpdateState.Empty.WithSnoozeUntilOpened(Target, Now);
+        UpdateState newer = UpdateState.Empty.WithSnoozeUntilOpened(Target, Now.AddHours(1));
+
+        // Act
+        UpdateState changed = newer.WithoutSnoozesUntilOpened(older.SnoozesUntilOpened);
+
+        // Assert
+        Assert.Equal(Now.AddHours(1), changed.SnoozesUntilOpened[Target]);
+    }
+
+    [Fact]
+    public void OtherChanges_KeepTheSnoozeUntilOpened_WhenTheyDoNotConcernIt()
+    {
+        // Arrange
+        EditorVersion other = EditorVersion.Parse("2022.3.62f3");
+        UpdateState state = UpdateState.Empty.WithSnoozeUntilOpened(Target, Now);
+
+        // Act
+        UpdateState changed = state
+            .WithSkipped(other)
+            .WithoutSkipped(other)
+            .WithSnooze(other, Now.AddHours(1), Now)
+            .WithoutSnooze(other)
+            .WithNotifiedMinorRelease(new ReleaseLine(6000, 7))
+            .WithPinned("C:/Projects/Kiosk", true);
+
+        // Assert
+        Assert.Equal([Target], changed.SnoozesUntilOpened.Keys);
+    }
+
+    [Fact]
     public void WithSnooze_DropsExpiredSnoozes_WhenAnotherVersionIsSnoozed()
     {
         // Arrange

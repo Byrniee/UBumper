@@ -15,9 +15,9 @@ internal static class TestData
         return EditorVersion.Parse(version);
     }
 
-    public static UnityProject Project(string title, string version)
+    public static UnityProject Project(string title, string version, DateTimeOffset? lastModified = null)
     {
-        return new UnityProject(title, $"C:/Projects/{title}", V(version), null, "x86_64", null, false);
+        return new UnityProject(title, $"C:/Projects/{title}", V(version), null, "x86_64", lastModified, false);
     }
 
     public static PatchUpgrade Upgrade(string current, string? target)

@@ -10,7 +10,7 @@ namespace UBumper.Application.Updates.SnoozeUpdate;
 
 /// <summary>
 /// Hides a patch release's notification until later: one hour, tonight (20:00 local, or one hour from now when
-/// that has passed) or tomorrow (09:00 local).
+/// that has passed), tomorrow (09:00 local), or until a project on its release line is opened.
 /// </summary>
 internal sealed class SnoozeUpdateHandler : IRequestHandler<SnoozeUpdateRequest, SnoozeUpdateResponse>
 {
@@ -57,9 +57,14 @@ internal sealed class SnoozeUpdateHandler : IRequestHandler<SnoozeUpdateRequest,
         }
 
         DateTimeOffset now = _timeProvider.GetUtcNow();
-        DateTimeOffset until = SnoozeEnd(request.Duration, now, _timeProvider.LocalTimeZone);
+        DateTimeOffset? until = request.Duration == SnoozeDuration.UntilProjectOpened
+            ? null
+            : SnoozeEnd(request.Duration, now, _timeProvider.LocalTimeZone);
+        UpdateState snoozed = until is DateTimeOffset end
+            ? state.Value.WithSnooze(request.Target, end, now)
+            : state.Value.WithSnoozeUntilOpened(request.Target, now);
         OperationResult saved = await _updateStateStore
-            .SaveAsync(state.Value.WithSnooze(request.Target, until, now), cancellationToken)
+            .SaveAsync(snoozed, cancellationToken)
             .ConfigureAwait(false);
         return saved.IsSuccess
             ? OperationResult<SnoozeUpdateResponse>.Success(new SnoozeUpdateResponse(request.Target, until))

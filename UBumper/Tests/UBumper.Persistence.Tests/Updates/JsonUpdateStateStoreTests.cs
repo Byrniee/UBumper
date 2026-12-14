@@ -121,6 +121,24 @@ public sealed class JsonUpdateStateStoreTests : IDisposable
         Assert.Equal(["/home/me/Kiosk", "C:/Projects/Racer"], result.Value.PinnedProjects.Order(StringComparer.Ordinal));
     }
 
+    [Fact]
+    public async Task LoadAsync_ReturnsTheSnoozesUntilOpened_WhenTheyWereSaved()
+    {
+        // Arrange
+        EditorVersion version = EditorVersion.Parse("6000.3.30f1");
+        await CreateStore().SaveAsync(UpdateState.Empty.WithSnoozeUntilOpened(version, Now), Token);
+
+        // Act
+        OperationResult<UpdateState> result = await CreateStore().LoadAsync(Token);
+
+        // Assert
+        Assert.True(result.IsSuccess);
+        KeyValuePair<EditorVersion, DateTimeOffset> snooze = Assert.Single(result.Value.SnoozesUntilOpened);
+        Assert.Equal(version, snooze.Key);
+        Assert.Equal(Now, snooze.Value);
+        Assert.Empty(result.Value.Snoozes);
+    }
+
     private JsonUpdateStateStore CreateStore()
     {
         return new JsonUpdateStateStore(_folder.AppData, _logger.Object);

@@ -34,6 +34,15 @@ internal static class UpdateStateDocumentMapping
             }
         }
 
+        Dictionary<EditorVersion, DateTimeOffset> untilOpened = [];
+        foreach (SnoozeUntilOpenedDocument snooze in document.SnoozesUntilOpened ?? [])
+        {
+            if (snooze is not null && EditorVersion.TryParse(snooze.Version, out EditorVersion? version) && snooze.SnoozedAt is DateTimeOffset snoozedAt)
+            {
+                untilOpened[version] = snoozedAt;
+            }
+        }
+
         List<ReleaseLine> notified = [];
         foreach (string text in document.NotifiedMinorReleases ?? [])
         {
@@ -44,6 +53,6 @@ internal static class UpdateStateDocumentMapping
         }
 
         List<string> pinned = (document.PinnedProjects ?? []).Where(path => !string.IsNullOrWhiteSpace(path)).ToList();
-        return new UpdateState(skipped, snoozes, notified, pinned);
+        return new UpdateState(skipped, snoozes, notified, pinned, untilOpened);
     }
 }

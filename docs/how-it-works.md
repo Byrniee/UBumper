@@ -32,7 +32,7 @@ An update's page shows the new version, its release date, **Release notes** and 
 - When a ticked project is set to Full, a note says that Unity's script updater may rewrite obsolete APIs in your scripts, and that committing first is wise.
 - **Pin** keeps a project where it is: it is not offered this patch or later ones of the line until you unpin it. Pinned projects are listed under the table (and in Settings) with **Unpin**. A line whose projects are all pinned is not offered.
 - When **Remove old editors** is on in Settings, a box under the table names the versions the ticked projects move off, such as "Remove Unity 6000.3.25f1 and 6000.3.27f2 once no project uses them". Untick it to keep them this time.
-- **Remind me later ▾** (in 1 hour, tonight, tomorrow, or skip this version) hides the update.
+- **Remind me later ▾** (in 1 hour, tonight, tomorrow, until a project is opened, or skip this version) hides the update.
 
 The main button reads **Install and update 4 projects** (or **Update 4 projects** when the patch is installed already). It then:
 
@@ -50,6 +50,7 @@ Each old version is checked on its own. It is removed only when **Remove the old
 - Before each check U-Bumper runs `unity --version`; if the CLI is missing or older than 1.3 it skips the check and says so in the menu.
 - Projects on an alpha, beta or experimental editor are not tracked: they get no patch offer and do not count towards minor-release notices.
 - **Skip this version** hides that patch for good; a newer patch of the same line is still offered. **Remind me later** hides it for 1 hour, until 20:00 tonight (or 1 hour if it is already past 20:00) or until 09:00 tomorrow, in local time. The notification's **Remind me later** is always until tomorrow.
+- **Until a project is opened** (in the window only) hides the update, and any newer patch of its line, until you open a registered project on that line. It comes back at the next check after that, so within one check interval, or straight away with **Check now**. U-Bumper judges this by the project's last-modified time (`unity projects`), which is the project folder's: Unity changes it when it opens and closes a project. So a project already open when you snooze counts when you close it, and anything else that adds or removes a file at the top of the project folder, such as a version control checkout, counts too.
 - Pinned projects are left out of the check: they get no offer and do not count towards the number of projects behind a patch.
 - **Minor-release notices** (on by default): when a final minor release comes out that is newer than every minor you use within a major (say `6000.7` while your newest project is on `6000.4`), U-Bumper tells you once. It does not offer to move projects across minors.
 
@@ -71,7 +72,7 @@ A new check interval applies as soon as you save: the next check is moved to one
 
 The theme and accent colour change straight away while you choose, so you can see them; **Cancel** puts the saved ones back. Every accent keeps white text on it readable (at least 5:1 contrast). An accent colour set by hand in `preferences.json` (`#` and six hex digits) is offered as **Custom**.
 
-**Skipped and snoozed** lists every skipped version and every snooze still running. **Restore** offers that version again at once (it does not wait for Save) and starts a check, so its popup comes back if it still applies. If a check is already running, the restored version shows up from the next one. **Pinned projects** lists the pinned projects with **Unpin**, which also takes effect at once and starts a check.
+**Skipped and snoozed** lists every skipped version and every snooze still running, with when it ends or which project it is waiting for. **Restore** offers that version again at once (it does not wait for Save) and starts a check, so its popup comes back if it still applies. If a check is already running, the restored version shows up from the next one. **Pinned projects** lists the pinned projects with **Unpin**, which also takes effect at once and starts a check.
 
 **About** shows U-Bumper's version, the Unity CLI's version and whether it is usable, links to this repository and README, and the data folder with an **Open data folder** button.
 

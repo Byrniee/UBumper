@@ -3,7 +3,8 @@ using UBumper.Domain.Versions;
 namespace UBumper.Domain.Updates;
 
 /// <summary>
-/// What the user has done with past update notifications: versions skipped, versions snoozed, minor releases
+/// What the user has done with past update notifications: versions skipped, versions snoozed for a time or until a
+/// project is opened, minor releases
 /// already announced, and projects pinned to their editor. Instances are immutable; the <c>With…</c> methods return changed copies.
 /// </summary>
 public sealed record UpdateState
@@ -15,11 +16,14 @@ public sealed record UpdateState
     /// <param name="snoozes">Patch versions the user snoozed, with the time until which each is snoozed.</param>
     /// <param name="notifiedMinorReleases">Minor release lines the user has already been told about.</param>
     /// <param name="pinnedProjects">Folders of the projects the user pinned to their editor; none when omitted.</param>
+    /// <param name="snoozesUntilOpened">Patch versions snoozed until a project on their release line is opened, with
+    /// the time each was snoozed; none when omitted.</param>
     public UpdateState(
         IEnumerable<EditorVersion> skippedVersions,
         IEnumerable<KeyValuePair<EditorVersion, DateTimeOffset>> snoozes,
         IEnumerable<ReleaseLine> notifiedMinorReleases,
-        IEnumerable<string>? pinnedProjects = null)
+        IEnumerable<string>? pinnedProjects = null,
+        IEnumerable<KeyValuePair<EditorVersion, DateTimeOffset>>? snoozesUntilOpened = null)
     {
         ArgumentNullException.ThrowIfNull(skippedVersions);
         ArgumentNullException.ThrowIfNull(snoozes);
@@ -29,6 +33,7 @@ public sealed record UpdateState
         Snoozes = new Dictionary<EditorVersion, DateTimeOffset>(snoozes);
         NotifiedMinorReleases = new HashSet<ReleaseLine>(notifiedMinorReleases);
         PinnedProjects = new HashSet<string>(pinnedProjects ?? [], StringComparer.Ordinal);
+        SnoozesUntilOpened = new Dictionary<EditorVersion, DateTimeOffset>(snoozesUntilOpened ?? []);
     }
 
     /// <summary>
@@ -45,6 +50,12 @@ public sealed record UpdateState
     /// Gets the patch versions the user snoozed, with the time until which each is snoozed.
     /// </summary>
     public IReadOnlyDictionary<EditorVersion, DateTimeOffset> Snoozes { get; }
+
+    /// <summary>
+    /// Gets the patch versions snoozed until a project on their release line is opened, with the time each was
+    /// snoozed. Such a snooze hides every patch of its line, so a newer patch stays hidden too.
+    /// </summary>
+    public IReadOnlyDictionary<EditorVersion, DateTimeOffset> SnoozesUntilOpened { get; }
 
     /// <summary>
     /// Gets the minor release lines the user has already been told about.
@@ -67,14 +78,18 @@ public sealed record UpdateState
     }
 
     /// <summary>
-    /// Gets whether a version is snoozed beyond a point in time.
+    /// Gets whether a version is snoozed: beyond a point in time, or because its release line is snoozed until a
+    /// project is opened.
     /// </summary>
     /// <param name="version">The version.</param>
     /// <param name="now">The current time.</param>
-    /// <returns><see langword="true"/> when the version's snooze ends after <paramref name="now"/>.</returns>
+    /// <returns><see langword="true"/> when the version's snooze ends after <paramref name="now"/>, or its line is
+    /// snoozed until a project is opened.</returns>
     public bool IsSnoozed(EditorVersion version, DateTimeOffset now)
     {
-        return Snoozes.TryGetValue(version, out DateTimeOffset until) && until > now;
+        ArgumentNullException.ThrowIfNull(version);
+        return (Snoozes.TryGetValue(version, out DateTimeOffset until) && until > now)
+            || SnoozesUntilOpened.Keys.Any(snoozed => snoozed.ReleaseLine == version.ReleaseLine);
     }
 
     /// <summary>
@@ -99,7 +114,8 @@ public sealed record UpdateState
             SkippedVersions.Append(version),
             Snoozes.Where(snooze => snooze.Key != version),
             NotifiedMinorReleases,
-            PinnedProjects);
+            PinnedProjects,
+            SnoozesUntilOpened.Where(snooze => snooze.Key != version));
     }
 
     /// <summary>
@@ -119,7 +135,46 @@ public sealed record UpdateState
                 .Where(snooze => snooze.Key != version && snooze.Value > now)
                 .Append(new KeyValuePair<EditorVersion, DateTimeOffset>(version, until)),
             NotifiedMinorReleases,
-            PinnedProjects);
+            PinnedProjects,
+            SnoozesUntilOpened.Where(snooze => snooze.Key != version));
+    }
+
+    /// <summary>
+    /// Returns a copy with a version snoozed until a project on its release line is opened, replacing any earlier
+    /// snooze of it. Timed snoozes that ended at or before <paramref name="now"/> are dropped.
+    /// </summary>
+    /// <param name="version">The version to snooze.</param>
+    /// <param name="now">The current time; only a project opened after it ends the snooze.</param>
+    /// <returns>The changed state.</returns>
+    public UpdateState WithSnoozeUntilOpened(EditorVersion version, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(version);
+        return new UpdateState(
+            SkippedVersions,
+            Snoozes.Where(snooze => snooze.Key != version && snooze.Value > now),
+            NotifiedMinorReleases,
+            PinnedProjects,
+            SnoozesUntilOpened
+                .Where(snooze => snooze.Key != version)
+                .Append(new KeyValuePair<EditorVersion, DateTimeOffset>(version, now)));
+    }
+
+    /// <summary>
+    /// Returns a copy without the given snoozes until opened. A version snoozed again since, at another time, keeps
+    /// its newer snooze.
+    /// </summary>
+    /// <param name="ended">The snoozes that have ended.</param>
+    /// <returns>The changed state.</returns>
+    public UpdateState WithoutSnoozesUntilOpened(IEnumerable<KeyValuePair<EditorVersion, DateTimeOffset>> ended)
+    {
+        ArgumentNullException.ThrowIfNull(ended);
+        HashSet<KeyValuePair<EditorVersion, DateTimeOffset>> removed = [.. ended];
+        return new UpdateState(
+            SkippedVersions,
+            Snoozes,
+            NotifiedMinorReleases,
+            PinnedProjects,
+            SnoozesUntilOpened.Where(snooze => !removed.Contains(snooze)));
     }
 
     /// <summary>
@@ -134,11 +189,12 @@ public sealed record UpdateState
             SkippedVersions.Where(skipped => skipped != version),
             Snoozes,
             NotifiedMinorReleases,
-            PinnedProjects);
+            PinnedProjects,
+            SnoozesUntilOpened);
     }
 
     /// <summary>
-    /// Returns a copy with a version's snooze ended.
+    /// Returns a copy with a version's snooze ended, whichever kind it is.
     /// </summary>
     /// <param name="version">The version to offer again.</param>
     /// <returns>The changed state.</returns>
@@ -149,7 +205,8 @@ public sealed record UpdateState
             SkippedVersions,
             Snoozes.Where(snooze => snooze.Key != version),
             NotifiedMinorReleases,
-            PinnedProjects);
+            PinnedProjects,
+            SnoozesUntilOpened.Where(snooze => snooze.Key != version));
     }
 
     /// <summary>
@@ -159,7 +216,7 @@ public sealed record UpdateState
     /// <returns>The changed state.</returns>
     public UpdateState WithNotifiedMinorRelease(ReleaseLine line)
     {
-        return new UpdateState(SkippedVersions, Snoozes, NotifiedMinorReleases.Append(line), PinnedProjects);
+        return new UpdateState(SkippedVersions, Snoozes, NotifiedMinorReleases.Append(line), PinnedProjects, SnoozesUntilOpened);
     }
 
     /// <summary>
@@ -182,6 +239,11 @@ public sealed record UpdateState
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(projectPath);
         IEnumerable<string> others = PinnedProjects.Where(path => !string.Equals(path, projectPath, StringComparison.Ordinal));
-        return new UpdateState(SkippedVersions, Snoozes, NotifiedMinorReleases, isPinned ? others.Append(projectPath) : others);
+        return new UpdateState(
+            SkippedVersions,
+            Snoozes,
+            NotifiedMinorReleases,
+            isPinned ? others.Append(projectPath) : others,
+            SnoozesUntilOpened);
     }
 }

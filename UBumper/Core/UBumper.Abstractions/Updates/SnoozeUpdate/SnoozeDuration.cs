@@ -19,4 +19,9 @@ public enum SnoozeDuration
     /// Until 09:00 local time tomorrow.
     /// </summary>
     Tomorrow = 2,
+
+    /// <summary>
+    /// Until a project on the same release line is opened. Newer patches of the line stay hidden too.
+    /// </summary>
+    UntilProjectOpened = 3,
 }

@@ -22,6 +22,10 @@ internal static class UpdateStateMapping
                 .OrderBy(snooze => snooze.Key)
                 .Select(snooze => new SnoozeDocument { Version = snooze.Key.ToString(), Until = snooze.Value })
                 .ToList(),
+            SnoozesUntilOpened = state.SnoozesUntilOpened
+                .OrderBy(snooze => snooze.Key)
+                .Select(snooze => new SnoozeUntilOpenedDocument { Version = snooze.Key.ToString(), SnoozedAt = snooze.Value })
+                .ToList(),
             NotifiedMinorReleases = state.NotifiedMinorReleases.Order().Select(line => line.ToString()).ToList(),
             PinnedProjects = state.PinnedProjects.Order(StringComparer.Ordinal).ToList(),
         };

@@ -16,6 +16,11 @@ internal sealed class UpdateStateDocument
     public List<SnoozeDocument>? Snoozes { get; set; }
 
     /// <summary>
+    /// Gets or sets the snoozes that last until a project on the version's release line is opened.
+    /// </summary>
+    public List<SnoozeUntilOpenedDocument>? SnoozesUntilOpened { get; set; }
+
+    /// <summary>
     /// Gets or sets the minor release lines already announced, such as <c>6000.8</c>.
     /// </summary>
     public List<string>? NotifiedMinorReleases { get; set; }

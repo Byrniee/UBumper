@@ -43,6 +43,26 @@ public sealed class ListHiddenUpdatesHandlerTests
     }
 
     [Fact]
+    public async Task HandleAsync_ListsSnoozesUntilOpenedAfterTimedOnes_WhenBothArePresent()
+    {
+        // Arrange
+        UpdateState state = UpdateState.Empty
+            .WithSnoozeUntilOpened(V("2022.3.62f3"), Now.AddDays(-30))
+            .WithSnooze(V("6000.3.30f1"), Now.AddHours(1), Now);
+        _store.Setup(store => store.LoadAsync(It.IsAny<CancellationToken>())).ReturnsAsync(OperationResult<UpdateState>.Success(state));
+        ListHiddenUpdatesHandler handler = new(new ListHiddenUpdatesValidator(), _store.Object, new FakeTimeProvider(Now));
+
+        // Act
+        OperationResult<ListHiddenUpdatesResponse> result = await handler.HandleAsync(new ListHiddenUpdatesRequest(), Token);
+
+        // Assert
+        Assert.True(result.IsSuccess);
+        Assert.Equal(
+            [new SnoozedUpdate(V("6000.3.30f1"), Now.AddHours(1)), new SnoozedUpdate(V("2022.3.62f3"), null)],
+            result.Value.Snoozes);
+    }
+
+    [Fact]
     public async Task HandleAsync_ListsThePinnedProjectsInOrder_WhenSomeArePinned()
     {
         // Arrange

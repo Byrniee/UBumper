@@ -5,6 +5,14 @@ All notable changes to U-Bumper are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **Remind me later** in the U-Bumper window can hide an update **Until a project is opened**: the patch, and any
+  newer one of its line, stays hidden until a registered project on that line is opened, and comes back at the next
+  check ([#1](https://github.com/Byrniee/UBumper/issues/1)).
+
 ## [1.0.0] - 2026-12-14
 
 ### Added

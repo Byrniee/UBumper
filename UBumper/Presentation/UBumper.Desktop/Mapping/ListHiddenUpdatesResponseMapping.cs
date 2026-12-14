@@ -23,8 +23,10 @@ internal static class ListHiddenUpdatesResponseMapping
         List<HiddenUpdateViewModel> entries = [];
         foreach (SnoozedUpdate snooze in response.Snoozes)
         {
-            string until = TimeZoneInfo.ConvertTime(snooze.Until, localTimeZone).ToString("ddd d MMM HH:mm", CultureInfo.InvariantCulture);
-            entries.Add(new HiddenUpdateViewModel(snooze.Version, IsSnoozed: true, $"Snoozed until {until}"));
+            string description = snooze.Until is DateTimeOffset until
+                ? "Snoozed until " + TimeZoneInfo.ConvertTime(until, localTimeZone).ToString("ddd d MMM HH:mm", CultureInfo.InvariantCulture)
+                : $"Until a {snooze.Version.ReleaseLine} project is opened";
+            entries.Add(new HiddenUpdateViewModel(snooze.Version, IsSnoozed: true, description));
         }
 
         entries.AddRange(response.SkippedVersions.Select(version => new HiddenUpdateViewModel(version, IsSnoozed: false, "Skipped")));

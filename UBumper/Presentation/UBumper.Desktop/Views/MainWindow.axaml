@@ -47,6 +47,7 @@
                     <MenuItem Header="In 1 hour" Command="{Binding SnoozeCommand}" CommandParameter="{x:Static snooze:SnoozeDuration.OneHour}" />
                     <MenuItem Header="Tonight" Command="{Binding SnoozeCommand}" CommandParameter="{x:Static snooze:SnoozeDuration.Tonight}" />
                     <MenuItem Header="Tomorrow" Command="{Binding SnoozeCommand}" CommandParameter="{x:Static snooze:SnoozeDuration.Tomorrow}" />
+                    <MenuItem Header="Until a project is opened" Command="{Binding SnoozeCommand}" CommandParameter="{x:Static snooze:SnoozeDuration.UntilProjectOpened}" />
                     <Separator />
                     <MenuItem Header="Skip this version" Command="{Binding SkipCommand}" />
                   </MenuFlyout>

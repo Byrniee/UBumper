@@ -259,6 +259,96 @@ public sealed class CheckForUpdatesHandlerTests
     }
 
     [Theory]
+    [InlineData(null)]
+    [InlineData(-5)]
+    [InlineData(0)]
+    public async Task HandleAsync_LeavesOutTheLineAndKeepsTheSnooze_WhenNoProjectWasOpenedSinceItWasMade(int? minutesAfterSnooze)
+    {
+        // Arrange: a newer patch than the snoozed one has come out, and it stays hidden too.
+        DateTimeOffset? lastModified = minutesAfterSnooze is int minutes ? Now.AddMinutes(minutes) : null;
+        GivenProjects(Project("Shooter", "6000.3.27f2", lastModified), Project("Other", "2022.3.62f3", Now.AddHours(1)));
+        GivenUpgrades(Upgrade("6000.3.27f2", "6000.3.31f1"), Upgrade("2022.3.62f3", null));
+        GivenState(UpdateState.Empty.WithSnoozeUntilOpened(V("6000.3.30f1"), Now));
+
+        // Act
+        OperationResult<CheckForUpdatesResponse> result = await CreateHandler().HandleAsync(new CheckForUpdatesRequest(), Token);
+
+        // Assert
+        Assert.True(result.IsSuccess);
+        Assert.Empty(result.Value.Updates);
+        _state.Verify(store => store.SaveAsync(It.IsAny<UpdateState>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task HandleAsync_OffersTheTargetAndRemovesTheSnooze_WhenAProjectOnTheLineWasOpenedSince()
+    {
+        // Arrange: the project opened is up to date; another on the line is the one behind.
+        GivenProjects(
+            Project("Shooter", "6000.3.27f2", Now.AddDays(-3)),
+            Project("Racer", "6000.3.30f1", Now.AddMinutes(1)));
+        GivenUpgrades(Upgrade("6000.3.27f2", "6000.3.30f1"), Upgrade("6000.3.30f1", null));
+        GivenState(UpdateState.Empty.WithSnoozeUntilOpened(V("6000.3.30f1"), Now));
+        _state
+            .Setup(store => store.SaveAsync(It.IsAny<UpdateState>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(OperationResult.Success());
+
+        // Act
+        OperationResult<CheckForUpdatesResponse> result = await CreateHandler().HandleAsync(new CheckForUpdatesRequest(), Token);
+
+        // Assert
+        Assert.True(result.IsSuccess);
+        Assert.Equal(V("6000.3.30f1"), Assert.Single(result.Value.Updates).Target);
+        _state.Verify(
+            store => store.SaveAsync(It.Is<UpdateState>(state => state.SnoozesUntilOpened.Count == 0), It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task HandleAsync_KeepsWhatChangedMeanwhile_WhenRemovingAnEndedSnooze()
+    {
+        // Arrange: the user pins a project while the projects are being listed.
+        UpdateState atStart = UpdateState.Empty.WithSnoozeUntilOpened(V("6000.3.30f1"), Now);
+        _state
+            .SetupSequence(store => store.LoadAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(OperationResult<UpdateState>.Success(atStart))
+            .ReturnsAsync(OperationResult<UpdateState>.Success(atStart.WithPinned("C:/Projects/Kiosk", true)));
+        _state
+            .Setup(store => store.SaveAsync(It.IsAny<UpdateState>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(OperationResult.Success());
+        GivenProjects(Project("Shooter", "6000.3.27f2", Now.AddMinutes(1)));
+        GivenUpgrades(Upgrade("6000.3.27f2", "6000.3.30f1"));
+
+        // Act
+        OperationResult<CheckForUpdatesResponse> result = await CreateHandler().HandleAsync(new CheckForUpdatesRequest(), Token);
+
+        // Assert
+        Assert.True(result.IsSuccess);
+        _state.Verify(
+            store => store.SaveAsync(
+                It.Is<UpdateState>(state => state.SnoozesUntilOpened.Count == 0 && state.IsPinned("C:/Projects/Kiosk")),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task HandleAsync_Fails_WhenTheEndedSnoozeCannotBeRemoved()
+    {
+        // Arrange
+        GivenState(UpdateState.Empty.WithSnoozeUntilOpened(V("6000.3.30f1"), Now));
+        _state
+            .Setup(store => store.SaveAsync(It.IsAny<UpdateState>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(OperationResult.Failure(ErrorKind.Failed, "disk full"));
+        GivenProjects(Project("Shooter", "6000.3.27f2", Now.AddMinutes(1)));
+
+        // Act
+        OperationResult<CheckForUpdatesResponse> result = await CreateHandler().HandleAsync(new CheckForUpdatesRequest(), Token);
+
+        // Assert
+        Assert.False(result.IsSuccess);
+        Assert.Equal("disk full", result.Error.Message);
+    }
+
+    [Theory]
     [InlineData(0)]
     [InlineData(-90)]
     public async Task HandleAsync_OffersTheTarget_WhenItsSnoozeHasExpired(int minutesFromNow)

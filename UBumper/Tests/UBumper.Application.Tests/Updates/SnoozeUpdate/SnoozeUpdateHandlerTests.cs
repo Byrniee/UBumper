@@ -95,6 +95,24 @@ public sealed class SnoozeUpdateHandlerTests
     }
 
     [Fact]
+    public async Task HandleAsync_SnoozesWithNoEndTime_WhenUntilAProjectIsOpenedIsChosen()
+    {
+        // Arrange
+        DateTimeOffset now = new(2026, 12, 10, 11, 0, 0, TimeSpan.Zero);
+        SnoozeUpdateHandler handler = CreateHandler(now, PlusOne);
+
+        // Act
+        OperationResult<SnoozeUpdateResponse> result = await handler.HandleAsync(new SnoozeUpdateRequest(V("6000.3.30f1"), SnoozeDuration.UntilProjectOpened), Token);
+
+        // Assert
+        Assert.True(result.IsSuccess);
+        Assert.Null(result.Value.Until);
+        Assert.NotNull(_saved);
+        Assert.Empty(_saved.Snoozes);
+        Assert.Equal(now, _saved.SnoozesUntilOpened[V("6000.3.30f1")]);
+    }
+
+    [Fact]
     public async Task HandleAsync_ReplacesTheSnoozeAndDropsExpiredOnes_WhenAVersionIsSnoozedAgain()
     {
         // Arrange

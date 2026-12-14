@@ -21,6 +21,10 @@ Findings from the M2 spikes, recorded with Unity CLI 1.3.0 on Windows 11 (Decemb
   `data` is a bare array.
 - `editors running` reports `editorVersion` from the project's `ProjectVersion.txt`, not from the editor binary.
   While a project is being upgraded it still shows the old version.
+- `projects --long` has no "last opened" field. `lastModified` (Unix milliseconds) is the project folder's own
+  modified time (CLI 1.3.0, Windows 11). The editor creates `Temp` in that folder when it opens a project and removes
+  it on exit, so the time changes on both (checked with two `unity run` launches of a throwaway project). U-Bumper
+  uses it to end a snooze "until a project is opened".
 
 ## Spike (c): exit codes and `success`
 

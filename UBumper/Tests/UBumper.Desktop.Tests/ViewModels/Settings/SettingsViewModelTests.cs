@@ -214,6 +214,19 @@ public sealed class SettingsViewModelTests
     }
 
     [Fact]
+    public async Task LoadAsync_SaysWhichProjectItWaitsFor_WhenSnoozedUntilOneIsOpened()
+    {
+        // Arrange
+        _mocks.Snoozes.Add(new SnoozedUpdate(EditorVersion.Parse("6000.3.29f1"), null));
+
+        // Act
+        SettingsViewModel settings = await _mocks.CreateLoadedAsync();
+
+        // Assert
+        Assert.Equal(["Until a 6000.3 project is opened"], settings.HiddenUpdates.Select(entry => entry.Description));
+    }
+
+    [Fact]
     public async Task LoadAsync_SaysNothingIsHidden_WhenNothingIsSkippedOrSnoozed()
     {
         // Act

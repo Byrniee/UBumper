@@ -6,7 +6,7 @@ namespace UBumper.Abstractions.Updates.ListHiddenUpdates;
 /// The patch releases the user has skipped or snoozed.
 /// </summary>
 /// <param name="SkippedVersions">The skipped versions, newest first.</param>
-/// <param name="Snoozes">The snoozes still running, soonest to end first. Ended snoozes are left out.</param>
+/// <param name="Snoozes">The snoozes still running: timed ones, soonest to end first, then those waiting for a project to be opened. Ended snoozes are left out.</param>
 public sealed record ListHiddenUpdatesResponse(IReadOnlyList<EditorVersion> SkippedVersions, IReadOnlyList<SnoozedUpdate> Snoozes)
 {
     /// <summary>

@@ -51,6 +51,21 @@ public sealed class UnsnoozeUpdateHandlerTests
     }
 
     [Fact]
+    public async Task HandleAsync_EndsTheSnooze_WhenItWaitsForAProjectToBeOpened()
+    {
+        // Arrange
+        GivenState(UpdateState.Empty.WithSnoozeUntilOpened(V("6000.3.30f1"), Now.AddDays(-30)));
+
+        // Act
+        OperationResult<UnsnoozeUpdateResponse> result = await CreateHandler().HandleAsync(new UnsnoozeUpdateRequest(V("6000.3.30f1")), Token);
+
+        // Assert
+        Assert.True(result.IsSuccess);
+        Assert.NotNull(_saved);
+        Assert.Empty(_saved.SnoozesUntilOpened);
+    }
+
+    [Fact]
     public async Task HandleAsync_FailsWithNotFound_WhenTheSnoozeHasEnded()
     {
         // Arrange

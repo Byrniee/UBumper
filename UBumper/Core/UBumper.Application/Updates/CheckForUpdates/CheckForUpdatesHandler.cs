@@ -31,10 +31,13 @@ namespace UBumper.Application.Updates.CheckForUpdates;
 /// line is reported in <see cref="CheckForUpdatesResponse.Problems"/>.</item>
 /// <item>Targets the user skipped, or snoozed until after now, are left out. An expired snooze no longer hides
 /// the target.</item>
+/// <item>A snooze until a project is opened hides its whole release line. It ends, and is removed from the state,
+/// once any registered project on the line was modified after the snooze was made: Unity changes the project
+/// folder's time when it opens and closes a project.</item>
 /// <item>Failing to read the settings, the state, the projects or the dry-run upgrade list fails the whole check;
 /// failing to read the release list or one target's release details only affects what needed it.</item>
 /// <item>Minor notices (when turned on): for each major in use, the newest final release whose minor is above
-/// every minor in use, unless that line was already announced. The check records nothing; the caller records a
+/// every minor in use, unless that line was already announced. The check does not record notices; the caller records a
 /// notice once it has shown it, with <c>MarkMinorReleaseNotified</c>.</item>
 /// </list>
 /// </remarks>
@@ -103,6 +106,12 @@ internal sealed class CheckForUpdatesHandler : IRequestHandler<CheckForUpdatesRe
             return OperationResult<CheckForUpdatesResponse>.Failure(projects.Error);
         }
 
+        OperationResult<UpdateState> current = await EndOpenedSnoozesAsync(state.Value, projects.Value, cancellationToken).ConfigureAwait(false);
+        if (!current.IsSuccess)
+        {
+            return OperationResult<CheckForUpdatesResponse>.Failure(current.Error);
+        }
+
         List<UnityProject> tracked = projects.Value.Where(project => IsReleased(project.Version)).ToList();
         List<UnityProject> preRelease = projects.Value.Where(project => !IsReleased(project.Version)).ToList();
         if (tracked.Count == 0)
@@ -154,9 +163,9 @@ internal sealed class CheckForUpdatesHandler : IRequestHandler<CheckForUpdatesRe
                 }
             }
 
-            List<UnityProject> behind = lineProjects.Where(project => project.Version < target && !state.Value.IsPinned(project.Path)).ToList();
-            List<UnityProject> pinned = lineProjects.Where(project => project.Version < target && state.Value.IsPinned(project.Path)).ToList();
-            if (behind.Count == 0 || state.Value.IsSkipped(target) || state.Value.IsSnoozed(target, now))
+            List<UnityProject> behind = lineProjects.Where(project => project.Version < target && !current.Value.IsPinned(project.Path)).ToList();
+            List<UnityProject> pinned = lineProjects.Where(project => project.Version < target && current.Value.IsPinned(project.Path)).ToList();
+            if (behind.Count == 0 || current.Value.IsSkipped(target) || current.Value.IsSnoozed(target, now))
             {
                 continue;
             }
@@ -180,7 +189,7 @@ internal sealed class CheckForUpdatesHandler : IRequestHandler<CheckForUpdatesRe
             releases ??= await _releaseListReader.GetAllReleasesAsync(cancellationToken).ConfigureAwait(false);
             if (releases.IsSuccess)
             {
-                notices.AddRange(FindMinorReleases(tracked, releases.Value, state.Value));
+                notices.AddRange(FindMinorReleases(tracked, releases.Value, current.Value));
             }
             else
             {
@@ -243,5 +252,36 @@ internal sealed class CheckForUpdatesHandler : IRequestHandler<CheckForUpdatesRe
         }
 
         return notices;
+    }
+
+    /// <summary>
+    /// Removes the snoozes until opened whose release line has had a project opened since. The state is loaded again
+    /// before saving, so what the user changed while the projects were being listed is kept.
+    /// </summary>
+    private async Task<OperationResult<UpdateState>> EndOpenedSnoozesAsync(
+        UpdateState state,
+        IReadOnlyList<UnityProject> projects,
+        CancellationToken cancellationToken)
+    {
+        List<KeyValuePair<EditorVersion, DateTimeOffset>> ended = state.SnoozesUntilOpened
+            .Where(snooze => projects.Any(project =>
+                project.Version.ReleaseLine == snooze.Key.ReleaseLine && project.LastModified > snooze.Value))
+            .ToList();
+        if (ended.Count == 0)
+        {
+            return OperationResult<UpdateState>.Success(state);
+        }
+
+        OperationResult<UpdateState> latest = await _updateStateStore.LoadAsync(cancellationToken).ConfigureAwait(false);
+        if (!latest.IsSuccess)
+        {
+            return latest;
+        }
+
+        UpdateState changed = latest.Value.WithoutSnoozesUntilOpened(ended);
+        OperationResult saved = await _updateStateStore.SaveAsync(changed, cancellationToken).ConfigureAwait(false);
+        return saved.IsSuccess
+            ? OperationResult<UpdateState>.Success(changed)
+            : OperationResult<UpdateState>.Failure(saved.Error);
     }
 }

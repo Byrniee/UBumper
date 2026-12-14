@@ -53,7 +53,9 @@ internal sealed class UnsnoozeUpdateHandler : IRequestHandler<UnsnoozeUpdateRequ
             return OperationResult<UnsnoozeUpdateResponse>.Failure(state.Error);
         }
 
-        if (!state.Value.IsSnoozed(request.Version, _timeProvider.GetUtcNow()))
+        bool isSnoozed = state.Value.SnoozesUntilOpened.ContainsKey(request.Version)
+            || (state.Value.Snoozes.TryGetValue(request.Version, out DateTimeOffset until) && until > _timeProvider.GetUtcNow());
+        if (!isSnoozed)
         {
             return OperationResult<UnsnoozeUpdateResponse>.Failure(ErrorKind.NotFound, $"{request.Version} is not snoozed.");
         }
