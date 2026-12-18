@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-18
+
 ### Added
 
 - U-Bumper keeps a log, one file a day in the `logs` folder of its data folder, kept for 14 days. It records what
@@ -95,5 +97,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   and publishes a GitHub release with the changelog section as notes.
 - App icon for the executable, the windows, the macOS bundle and the Linux menu entry.
 
+[1.2.0]: https://github.com/Byrniee/UBumper/releases/tag/v1.2.0
 [1.1.0]: https://github.com/Byrniee/UBumper/releases/tag/v1.1.0
 [1.0.0]: https://github.com/Byrniee/UBumper/releases/tag/v1.0.0
