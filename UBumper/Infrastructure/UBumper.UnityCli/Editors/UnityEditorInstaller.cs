@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using UBumper.Domain.Editors;
 using UBumper.Domain.Results;
 using UBumper.Domain.Versions;
@@ -11,14 +12,17 @@ namespace UBumper.UnityCli.Editors;
 internal sealed class UnityEditorInstaller : IEditorInstaller
 {
     private readonly UnityCliClient _client;
+    private readonly ILogger<UnityEditorInstaller> _logger;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="UnityEditorInstaller"/> class.
     /// </summary>
     /// <param name="client">Runs CLI commands.</param>
-    public UnityEditorInstaller(UnityCliClient client)
+    /// <param name="logger">The logger.</param>
+    public UnityEditorInstaller(UnityCliClient client, ILogger<UnityEditorInstaller> logger)
     {
         _client = client;
+        _logger = logger;
     }
 
     /// <inheritdoc />
@@ -50,11 +54,34 @@ internal sealed class UnityEditorInstaller : IEditorInstaller
     }
 
     /// <inheritdoc />
-    public Task<OperationResult> UninstallAsync(EditorVersion version, CancellationToken cancellationToken)
+    public async Task<OperationResult> UninstallAsync(EditorVersion version, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(version);
 
-        return _client.ExecuteAsync(["uninstall", version.ToString(), "--yes"], CliTimeouts.Uninstall, cancellationToken);
+        List<string> arguments = ["uninstall", version.ToString(), "--yes"];
+        OperationResult result = await _client.ExecuteAsync(arguments, CliTimeouts.Uninstall, cancellationToken).ConfigureAwait(false);
+        if (result.IsSuccess || result.Error.Kind != ErrorKind.ElevationRequired)
+        {
+            return result;
+        }
+
+        // Editors the Hub installed under Program Files can only be deleted by an administrator, and the CLI will
+        // not ask for that in a non-interactive run. Run it again as administrator, which asks the user.
+        _logger.LogInformation("Uninstalling Unity {Version} needs administrator rights ({Code}); asking for them", version, result.Error.Code);
+        OperationResult elevated = await _client.ExecuteElevatedAsync(arguments, CliTimeouts.Uninstall, cancellationToken).ConfigureAwait(false);
+        if (elevated.IsSuccess)
+        {
+            return elevated;
+        }
+
+        return elevated.Error.Kind switch
+        {
+            ErrorKind.Cancelled => OperationResult.Failure(ErrorKind.ElevationRequired, "it needs administrator rights, and the prompt was declined."),
+            ErrorKind.ElevationRequired => OperationResult.Failure(
+                ErrorKind.ElevationRequired,
+                $"it needs administrator rights. Run \"unity uninstall {version}\" in a terminal to remove it."),
+            _ => elevated,
+        };
     }
 
     private Task<OperationResult> InstallCoreAsync(

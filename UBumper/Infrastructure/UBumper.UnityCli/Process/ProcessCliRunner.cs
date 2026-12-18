@@ -56,6 +56,89 @@ internal sealed class ProcessCliRunner : ICliRunner
             cancellationToken);
     }
 
+    /// <inheritdoc />
+    public async Task<OperationResult<int>> RunElevatedAsync(IReadOnlyList<string> commandArguments, TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        if (!OperatingSystem.IsWindows())
+        {
+            // macOS and Linux need a terminal for sudo, which a tray app does not have.
+            return OperationResult<int>.Failure(ErrorKind.ElevationRequired, "Administrator rights are needed, and U-Bumper can only ask for them on Windows.");
+        }
+
+        string? executable = _locator.Locate();
+        if (executable is null)
+        {
+            return OperationResult<int>.Failure(ErrorKind.CliNotFound, "The Unity CLI (unity) was not found. Install or update Unity Hub, which ships it.");
+        }
+
+        // The shell has to start the process for the "runas" verb to raise the UAC prompt, so nothing can be
+        // redirected and the environment cannot be set: the flags carry the non-interactive switches instead.
+        ProcessStartInfo startInfo = new(executable)
+        {
+            UseShellExecute = true,
+            Verb = "runas",
+            WindowStyle = ProcessWindowStyle.Hidden,
+        };
+
+        foreach (string argument in CliArguments.Build(commandArguments, CliArguments.GlobalFlags))
+        {
+            startInfo.ArgumentList.Add(argument);
+        }
+
+        using System.Diagnostics.Process? process = StartElevated(startInfo, executable, out OperationError? error);
+        if (process is null)
+        {
+            return OperationResult<int>.Failure(error!);
+        }
+
+        _logger.LogInformation("Started unity {Arguments} as administrator (pid {ProcessId})", string.Join(' ', commandArguments), process.Id);
+
+        using CancellationTokenSource timeoutSource = new(timeout);
+        using CancellationTokenSource linkedSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutSource.Token);
+        try
+        {
+            await process.WaitForExitAsync(linkedSource.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            // An elevated process cannot be stopped from here, so it is left to finish on its own.
+            cancellationToken.ThrowIfCancellationRequested();
+            _logger.LogWarning("unity {Arguments} as administrator did not finish within {Timeout}", string.Join(' ', commandArguments), timeout);
+            return OperationResult<int>.Failure(ErrorKind.Timeout, $"The Unity CLI did not finish within {timeout}.");
+        }
+
+        _logger.LogInformation("unity {Arguments} as administrator exited with {ExitCode}", string.Join(' ', commandArguments), process.ExitCode);
+        return OperationResult<int>.Success(process.ExitCode);
+    }
+
+    private static System.Diagnostics.Process? StartElevated(ProcessStartInfo startInfo, string executable, out OperationError? error)
+    {
+        // ERROR_CANCELLED: the user chose No at the UAC prompt.
+        const int Declined = 1223;
+        try
+        {
+            error = null;
+            return System.Diagnostics.Process.Start(startInfo)
+                ?? throw new InvalidOperationException("The shell started no process.");
+        }
+        catch (Win32Exception exception) when (exception.NativeErrorCode == Declined)
+        {
+            error = new OperationError(ErrorKind.Cancelled, "The administrator prompt was declined.");
+        }
+        catch (Win32Exception exception)
+        {
+            error = new OperationError(ErrorKind.CliNotFound, $"The Unity CLI could not be started as administrator from {executable}: {exception.Message}");
+        }
+        catch (InvalidOperationException exception)
+        {
+            error = new OperationError(ErrorKind.Failed, $"The Unity CLI could not be started as administrator: {exception.Message}");
+        }
+
+        return null;
+    }
+
     private static async Task<string> ReadLinesAsync(StreamReader reader, Action<string> onOutputLine)
     {
         StringBuilder all = new();

@@ -7,6 +7,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- U-Bumper keeps a log, one file a day in the `logs` folder of its data folder, kept for 14 days. It records what
+  U-Bumper did and anything that failed, including crashes.
+
+### Fixed
+
+- Old editors were never removed on Windows: editors the Hub installs under `Program Files` need administrator rights
+  to delete, and the Unity CLI refuses to ask for them in a non-interactive run. U-Bumper now asks Windows (a UAC
+  prompt) and runs the uninstall as administrator. If you decline, or on macOS and Linux, the summary says the editor
+  needs administrator rights and keeps it ([#4](https://github.com/Byrniee/UBumper/issues/4)).
+
 ## [1.1.0] - 2026-12-14
 
 ### Added

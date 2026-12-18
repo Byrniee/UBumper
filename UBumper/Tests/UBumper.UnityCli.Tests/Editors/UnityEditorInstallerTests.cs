@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using UBumper.Domain.Editors;
 using UBumper.Domain.Results;
 using UBumper.Domain.Versions;
@@ -16,7 +17,7 @@ public sealed class UnityEditorInstallerTests
     {
         // Arrange
         FakeCli cli = new(0, ResultSuccess);
-        UnityEditorInstaller installer = new(cli.Client);
+        UnityEditorInstaller installer = new(cli.Client, NullLogger<UnityEditorInstaller>.Instance);
 
         // Act
         OperationResult result = await installer.InstallLatestPatchAsync(EditorVersion.Parse("6000.3.27f2"), false, null, TestContext.Current.CancellationToken);
@@ -34,7 +35,7 @@ public sealed class UnityEditorInstallerTests
     {
         // Arrange
         FakeCli cli = new(0, ResultSuccess);
-        UnityEditorInstaller installer = new(cli.Client);
+        UnityEditorInstaller installer = new(cli.Client, NullLogger<UnityEditorInstaller>.Instance);
 
         // Act
         await installer.InstallLatestPatchAsync(EditorVersion.Parse("6000.3.27f2"), true, null, TestContext.Current.CancellationToken);
@@ -48,7 +49,7 @@ public sealed class UnityEditorInstallerTests
     {
         // Arrange
         FakeCli cli = new(0, ResultSuccess);
-        UnityEditorInstaller installer = new(cli.Client);
+        UnityEditorInstaller installer = new(cli.Client, NullLogger<UnityEditorInstaller>.Instance);
 
         // Act
         OperationResult result = await installer.InstallAsync(EditorVersion.Parse("6000.3.30f1"), false, null, TestContext.Current.CancellationToken);
@@ -63,7 +64,7 @@ public sealed class UnityEditorInstallerTests
     {
         // Arrange
         FakeCli cli = FakeCli.FromFixture("editors-upgrade-ndjson.ndjson");
-        UnityEditorInstaller installer = new(cli.Client);
+        UnityEditorInstaller installer = new(cli.Client, NullLogger<UnityEditorInstaller>.Instance);
         RecordingProgress progress = new();
 
         // Act
@@ -90,7 +91,7 @@ public sealed class UnityEditorInstallerTests
         // Arrange (not recorded: the shape of the CLI's EULA refusal is assumed from its message key)
         const string Refusal = """{"type":"result","success":false,"command":"editors upgrade","data":null,"errors":[{"code":"INSTALL_EULA_REQUIRED","message":"Android SDK & NDK Tools has a licence. Re-run with --accept-eula to accept it."}],"warnings":[]}""";
         FakeCli cli = new(2, Refusal);
-        UnityEditorInstaller installer = new(cli.Client);
+        UnityEditorInstaller installer = new(cli.Client, NullLogger<UnityEditorInstaller>.Instance);
 
         // Act
         OperationResult result = await installer.InstallLatestPatchAsync(EditorVersion.Parse("6000.3.27f2"), false, null, TestContext.Current.CancellationToken);
@@ -107,7 +108,7 @@ public sealed class UnityEditorInstallerTests
         // Arrange
         const string Busy = """{"type":"result","success":false,"command":"editors upgrade","data":null,"errors":[{"code":"INSTALL_LOCK_BUSY","message":"Another install is in progress."}],"warnings":[]}""";
         FakeCli cli = new(9, Busy);
-        UnityEditorInstaller installer = new(cli.Client);
+        UnityEditorInstaller installer = new(cli.Client, NullLogger<UnityEditorInstaller>.Instance);
 
         // Act
         OperationResult result = await installer.InstallLatestPatchAsync(EditorVersion.Parse("6000.3.27f2"), false, null, TestContext.Current.CancellationToken);
@@ -122,7 +123,7 @@ public sealed class UnityEditorInstallerTests
     {
         // Arrange
         FakeCli cli = new(0, """{"type":"progress","pct":10,"msg":"Downloading","phase":"download"}""");
-        UnityEditorInstaller installer = new(cli.Client);
+        UnityEditorInstaller installer = new(cli.Client, NullLogger<UnityEditorInstaller>.Instance);
 
         // Act
         OperationResult result = await installer.InstallLatestPatchAsync(EditorVersion.Parse("6000.3.27f2"), false, null, TestContext.Current.CancellationToken);
@@ -137,7 +138,7 @@ public sealed class UnityEditorInstallerTests
     {
         // Arrange
         FakeCli cli = new(6, string.Empty, "installer crashed");
-        UnityEditorInstaller installer = new(cli.Client);
+        UnityEditorInstaller installer = new(cli.Client, NullLogger<UnityEditorInstaller>.Instance);
 
         // Act
         OperationResult result = await installer.InstallLatestPatchAsync(EditorVersion.Parse("6000.3.27f2"), false, null, TestContext.Current.CancellationToken);
@@ -153,7 +154,7 @@ public sealed class UnityEditorInstallerTests
     {
         // Arrange
         FakeCli cli = new(0, EmptySuccess);
-        UnityEditorInstaller installer = new(cli.Client);
+        UnityEditorInstaller installer = new(cli.Client, NullLogger<UnityEditorInstaller>.Instance);
 
         // Act
         OperationResult result = await installer.UninstallAsync(EditorVersion.Parse("6000.3.27f2"), TestContext.Current.CancellationToken);
@@ -168,7 +169,7 @@ public sealed class UnityEditorInstallerTests
     {
         // Arrange
         FakeCli cli = FakeCli.FromFixture("uninstall-not-installed.json", exitCode: 11);
-        UnityEditorInstaller installer = new(cli.Client);
+        UnityEditorInstaller installer = new(cli.Client, NullLogger<UnityEditorInstaller>.Instance);
 
         // Act
         OperationResult result = await installer.UninstallAsync(EditorVersion.Parse("1999.1.1f1"), TestContext.Current.CancellationToken);
@@ -177,5 +178,72 @@ public sealed class UnityEditorInstallerTests
         Assert.False(result.IsSuccess);
         Assert.Equal(ErrorKind.NotFound, result.Error.Kind);
         Assert.Equal("EDITOR_NOT_INSTALLED", result.Error.Code);
+        Assert.Null(cli.ElevatedArguments);
+    }
+
+    [Fact]
+    public async Task UninstallAsync_RetriesAsAdministrator_WhenTheCliNeedsElevation()
+    {
+        // Arrange
+        FakeCli cli = FakeCli.FromFixture("uninstall-elevation-needs-terminal.json", exitCode: 2);
+        UnityEditorInstaller installer = new(cli.Client, NullLogger<UnityEditorInstaller>.Instance);
+
+        // Act
+        OperationResult result = await installer.UninstallAsync(EditorVersion.Parse("6000.7.0f1"), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.True(result.IsSuccess);
+        Assert.Equal(["uninstall", "6000.7.0f1", "--yes"], cli.ElevatedArguments);
+    }
+
+    [Fact]
+    public async Task UninstallAsync_ReturnsElevationRequired_WhenTheAdministratorPromptIsDeclined()
+    {
+        // Arrange
+        FakeCli cli = FakeCli.FromFixture("uninstall-elevation-needs-terminal.json", exitCode: 2);
+        cli.ElevatedResult = OperationResult<int>.Failure(ErrorKind.Cancelled, "The administrator prompt was declined.");
+        UnityEditorInstaller installer = new(cli.Client, NullLogger<UnityEditorInstaller>.Instance);
+
+        // Act
+        OperationResult result = await installer.UninstallAsync(EditorVersion.Parse("6000.7.0f1"), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.False(result.IsSuccess);
+        Assert.Equal(ErrorKind.ElevationRequired, result.Error.Kind);
+        Assert.Contains("declined", result.Error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task UninstallAsync_PointsAtTheTerminal_WhenThisSystemCannotElevate()
+    {
+        // Arrange
+        FakeCli cli = FakeCli.FromFixture("uninstall-elevation-needs-terminal.json", exitCode: 2);
+        cli.ElevatedResult = OperationResult<int>.Failure(ErrorKind.ElevationRequired, "Only Windows can elevate.");
+        UnityEditorInstaller installer = new(cli.Client, NullLogger<UnityEditorInstaller>.Instance);
+
+        // Act
+        OperationResult result = await installer.UninstallAsync(EditorVersion.Parse("6000.7.0f1"), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.False(result.IsSuccess);
+        Assert.Equal(ErrorKind.ElevationRequired, result.Error.Kind);
+        Assert.Contains("unity uninstall 6000.7.0f1", result.Error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task UninstallAsync_ReturnsTheExitCode_WhenTheElevatedRunFails()
+    {
+        // Arrange
+        FakeCli cli = FakeCli.FromFixture("uninstall-elevation-needs-terminal.json", exitCode: 2);
+        cli.ElevatedResult = OperationResult<int>.Success(6);
+        UnityEditorInstaller installer = new(cli.Client, NullLogger<UnityEditorInstaller>.Instance);
+
+        // Act
+        OperationResult result = await installer.UninstallAsync(EditorVersion.Parse("6000.7.0f1"), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.False(result.IsSuccess);
+        Assert.Equal(ErrorKind.Failed, result.Error.Kind);
+        Assert.Contains("exit code 6", result.Error.Message, StringComparison.Ordinal);
     }
 }

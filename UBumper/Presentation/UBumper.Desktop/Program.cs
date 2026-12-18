@@ -1,8 +1,13 @@
+using System.Runtime.InteropServices;
 using Avalonia;
+using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using UBumper.Abstractions.Platform;
 using UBumper.Application;
+using UBumper.Desktop.Logging;
+using UBumper.Domain.AppReleases;
 using UBumper.GitHub;
 using UBumper.Persistence;
 using UBumper.Platform;
@@ -26,6 +31,7 @@ internal static class Program
     {
         HostApplicationBuilder builder = Host.CreateApplicationBuilder(args);
         builder.Services
+            .AddFileLogging()
             .AddApplication()
             .AddUnityCli()
             .AddGitHub()
@@ -40,15 +46,27 @@ internal static class Program
             return 0;
         }
 
+        ILogger logger = host.Services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(Program).FullName!);
+        LogCrashes(logger);
+        logger.LogInformation(
+            "U-Bumper {Version} starting on {OperatingSystem}",
+            host.Services.GetRequiredService<IRunningAppVersion>().Version?.ToString() ?? "(unknown version)",
+            RuntimeInformation.OSDescription);
+
         // The background checks report to the UI thread, so they start once Avalonia is set up. They start on the
         // thread pool: waiting for them on the UI thread would deadlock on its synchronisation context.
         Task started = Task.CompletedTask;
         int exitCode = BuildAvaloniaApp(host.Services)
-            .AfterSetup(_ => started = Task.Run(() => host.StartAsync()))
+            .AfterSetup(_ =>
+            {
+                Dispatcher.UIThread.UnhandledException += (_, e) => logger.LogCritical(e.Exception, "Unhandled exception on the UI thread");
+                started = Task.Run(() => host.StartAsync());
+            })
             .StartWithClassicDesktopLifetime(args, Avalonia.Controls.ShutdownMode.OnExplicitShutdown);
 
         started.GetAwaiter().GetResult();
         host.StopAsync().GetAwaiter().GetResult();
+        logger.LogInformation("U-Bumper stopped with exit code {ExitCode}", exitCode);
         return exitCode;
     }
 
@@ -67,5 +85,14 @@ internal static class Program
             .UsePlatformDetect()
             .With(new MacOSPlatformOptions { ShowInDock = false })
             .LogToTrace();
+    }
+
+    private static void LogCrashes(ILogger logger)
+    {
+        // The file sink writes each event straight through, so the last entry reaches the disk before the process ends.
+        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+            logger.LogCritical(e.ExceptionObject as Exception, "Unhandled exception; U-Bumper is closing");
+        TaskScheduler.UnobservedTaskException += (_, e) =>
+            logger.LogError(e.Exception, "A background task failed and nothing observed it");
     }
 }

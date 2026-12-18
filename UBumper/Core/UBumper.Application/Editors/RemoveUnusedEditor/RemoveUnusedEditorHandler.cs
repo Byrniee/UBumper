@@ -1,5 +1,6 @@
 using FluentValidation;
 using FluentValidation.Results;
+using Microsoft.Extensions.Logging;
 using UBumper.Abstractions.Editors.RemoveUnusedEditor;
 using UBumper.Abstractions.Handlers;
 using UBumper.Application.Mapping;
@@ -24,6 +25,7 @@ internal sealed class RemoveUnusedEditorHandler : IRequestHandler<RemoveUnusedEd
     private readonly IProjectRegistry _projectRegistry;
     private readonly IProjectVersionFile _projectVersionFile;
     private readonly IEditorInstaller _editorInstaller;
+    private readonly ILogger<RemoveUnusedEditorHandler> _logger;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="RemoveUnusedEditorHandler"/> class.
@@ -34,14 +36,17 @@ internal sealed class RemoveUnusedEditorHandler : IRequestHandler<RemoveUnusedEd
     /// <param name="projectRegistry">Lists the registered projects and running editors.</param>
     /// <param name="projectVersionFile">Reads each project's actual version.</param>
     /// <param name="editorInstaller">Uninstalls the editor.</param>
+    /// <param name="logger">The logger.</param>
     public RemoveUnusedEditorHandler(
         IValidator<RemoveUnusedEditorRequest> validator,
         IPreferencesStore preferencesStore,
         IEditorCatalog editorCatalog,
         IProjectRegistry projectRegistry,
         IProjectVersionFile projectVersionFile,
-        IEditorInstaller editorInstaller)
+        IEditorInstaller editorInstaller,
+        ILogger<RemoveUnusedEditorHandler> logger)
     {
+        _logger = logger;
         _validator = validator;
         _preferencesStore = preferencesStore;
         _editorCatalog = editorCatalog;
@@ -135,9 +140,19 @@ internal sealed class RemoveUnusedEditorHandler : IRequestHandler<RemoveUnusedEd
         }
 
         OperationResult removed = await _editorInstaller.UninstallAsync(version, cancellationToken).ConfigureAwait(false);
-        return removed.IsSuccess
-            ? OperationResult<RemoveUnusedEditorResponse>.Success(new RemoveUnusedEditorResponse(version, true, null, [], null))
-            : Kept(version, EditorKeptReason.UninstallFailed, removed.Error.Message);
+        if (!removed.IsSuccess)
+        {
+            _logger.LogWarning(
+                "Could not uninstall Unity {Version} ({Kind}, {Code}): {Message}",
+                version,
+                removed.Error.Kind,
+                removed.Error.Code,
+                removed.Error.Message);
+            return Kept(version, EditorKeptReason.UninstallFailed, removed.Error.Message);
+        }
+
+        _logger.LogInformation("Uninstalled Unity {Version}", version);
+        return OperationResult<RemoveUnusedEditorResponse>.Success(new RemoveUnusedEditorResponse(version, true, null, [], null));
     }
 
     private static OperationResult<RemoveUnusedEditorResponse> Kept(EditorVersion version, EditorKeptReason reason, string? detail = null)

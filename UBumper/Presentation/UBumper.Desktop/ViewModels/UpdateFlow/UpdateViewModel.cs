@@ -745,7 +745,9 @@ internal sealed partial class UpdateViewModel : ObservableObject
         }
         else
         {
-            UpgradeStatusText = "Checking whether old editors are still needed…";
+            UpgradeStatusText = OperatingSystem.IsWindows()
+                ? "Checking whether old editors are still needed. Windows may ask you to allow Unity to remove one."
+                : "Checking whether old editors are still needed…";
             await RemoveOldEditorsAsync(result.Value.ReplacedVersions);
         }
 

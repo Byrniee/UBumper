@@ -1,0 +1,12 @@
+{
+  "success": false,
+  "command": "uninstall",
+  "data": null,
+  "errors": [
+    {
+      "code": "UNINSTALL_ELEVATION_NEEDS_TERMINAL",
+      "message": "Can't uninstall the Unity Editor: \"C:\\Program Files\\Unity\\Hub\\Editor\\6000.7.0f1\" holds files this user can't delete, and removing them needs an administrator password, which this run can't ask for (that needs a terminal on stdin, human output, no --non-interactive and no CI; if stdout is redirected, pass --format human). Nothing was removed. Run the command from a terminal, or as root (as an administrator on Windows). UNITY_NO_ELEVATE=1 skips the password prompt, but it refuses this removal too."
+    }
+  ],
+  "warnings": []
+}

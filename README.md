@@ -11,7 +11,7 @@ Unity patch releases are full editor downloads. They aren't announced clearly, a
 - **Patch notifications.** U-Bumper checks in the background (every 6 hours by default) and tells you when a new patch is out for a Major.Minor line one of your projects uses. New minor releases get a one-off heads-up.
 - **One-click updates.** It installs the patch with the same modules as your current editor, then moves the projects you tick to it.
 - **Quick or Full, per project.** Quick rewrites `ProjectVersion.txt`, so Unity finishes the upgrade the next time you open the project. Full opens the project in the new editor without a window, so it is upgraded now.
-- **Tidy editors.** U-Bumper can remove an old editor once no project uses it. It never removes one that's still needed.
+- **Tidy editors.** U-Bumper can remove an old editor once no project uses it. It never removes one that's still needed. On Windows, editors the Hub installed under `Program Files` need administrator rights to remove, so Windows asks you to allow it. On macOS and Linux, if an editor needs administrator rights, U-Bumper keeps it and gives you the command to run in a terminal.
 - **Stays current.** U-Bumper tells you when a newer version of itself is out, and shows what changed.
 - **Your call.** You can remind yourself later, skip a version, or pin a project to keep it where it is. Projects open in Unity are never touched.
 - **Light or dark,** with a choice of accent colour.

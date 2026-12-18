@@ -42,8 +42,19 @@ internal sealed class FakeCli
                 }
             })
             .ReturnsAsync(result);
+        Runner
+            .Setup(runner => runner.RunElevatedAsync(It.IsAny<IReadOnlyList<string>>(), It.IsAny<TimeSpan>(), It.IsAny<CancellationToken>()))
+            .Callback<IReadOnlyList<string>, TimeSpan, CancellationToken>((arguments, _, _) => ElevatedArguments = arguments)
+            .ReturnsAsync(() => ElevatedResult);
         Client = new UnityCliClient(Runner.Object, NullLogger<UnityCliClient>.Instance);
     }
+
+    /// <summary>
+    /// Gets or sets what an elevated run returns: exit code 0 unless a test sets it.
+    /// </summary>
+    public OperationResult<int> ElevatedResult { get; set; } = OperationResult<int>.Success(0);
+
+    public IReadOnlyList<string>? ElevatedArguments { get; private set; }
 
     public Mock<ICliRunner> Runner { get; }
 

@@ -76,6 +76,32 @@ internal sealed class UnityCliClient
     }
 
     /// <summary>
+    /// Runs a command as an administrator, which asks the user to approve it (Windows only). Its output cannot be
+    /// read, so the exit code alone decides the outcome.
+    /// </summary>
+    /// <param name="commandArguments">The command and its own arguments.</param>
+    /// <param name="timeout">How long to wait for the command.</param>
+    /// <param name="cancellationToken">Stops waiting for the command.</param>
+    /// <returns>Success, or the failure.</returns>
+    public async Task<OperationResult> ExecuteElevatedAsync(IReadOnlyList<string> commandArguments, TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        OperationResult<int> run = await _runner.RunElevatedAsync(commandArguments, timeout, cancellationToken).ConfigureAwait(false);
+        if (!run.IsSuccess)
+        {
+            return OperationResult.Failure(run.Error);
+        }
+
+        if (run.Value == CliExitCode.Success)
+        {
+            return OperationResult.Success();
+        }
+
+        string command = Describe(commandArguments);
+        OperationError error = ((CliErrorDto?)null).MapToOperationError(run.Value, command);
+        return OperationResult.Failure(error with { Message = $"unity {command} failed as administrator with exit code {run.Value}." });
+    }
+
+    /// <summary>
     /// Runs a long command with NDJSON output, reporting its progress frames as they arrive and reading its final
     /// <c>result</c> frame as the outcome.
     /// </summary>

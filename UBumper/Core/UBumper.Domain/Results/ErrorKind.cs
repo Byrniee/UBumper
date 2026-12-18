@@ -55,4 +55,9 @@ public enum ErrorKind
     /// The user cancelled the operation.
     /// </summary>
     Cancelled = 9,
+
+    /// <summary>
+    /// The operation needs administrator rights that this run does not have and could not get.
+    /// </summary>
+    ElevationRequired = 10,
 }

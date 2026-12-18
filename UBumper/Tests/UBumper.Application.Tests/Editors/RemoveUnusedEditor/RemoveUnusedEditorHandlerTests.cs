@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using UBumper.Abstractions.Editors.RemoveUnusedEditor;
 using UBumper.Application.Editors.RemoveUnusedEditor;
@@ -309,7 +310,8 @@ public sealed class RemoveUnusedEditorHandlerTests
             _catalog.Object,
             _registry.Object,
             _versionFile.Object,
-            _installer.Object);
+            _installer.Object,
+            NullLogger<RemoveUnusedEditorHandler>.Instance);
     }
 
     private void GivenPreferences(UserPreferences preferences)

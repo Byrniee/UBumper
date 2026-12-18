@@ -36,6 +36,13 @@ internal static class CliErrorDtoMapping
             return ErrorKind.LicenceAcceptanceRequired;
         }
 
+        // Files only an administrator can delete, and a non-interactive run cannot ask for the password. Seen as
+        // UNINSTALL_ELEVATION_NEEDS_TERMINAL with exit code 2, which would otherwise read as a usage error.
+        if (code is not null && code.Contains("ELEVATION", StringComparison.OrdinalIgnoreCase))
+        {
+            return ErrorKind.ElevationRequired;
+        }
+
         return exitCode switch
         {
             CliExitCode.BadArguments => ErrorKind.InvalidRequest,

@@ -104,9 +104,11 @@ If the operating system refuses the change, Settings shows why and saves nothing
 
 Settings (`preferences.json`) and skipped, snoozed and announced versions (of Unity and U-Bumper) and pinned projects (`update-state.json`) are kept in `%APPDATA%\UBumper` on Windows, `~/Library/Application Support/UBumper` on macOS and `$XDG_CONFIG_HOME/ubumper` (or `~/.config/ubumper`) on Linux. If a file cannot be read, U-Bumper renames it to `.bak` and starts from the defaults.
 
+U-Bumper writes a log to the `logs` folder inside that folder (**Open data folder** in Settings gets you there): one file a day, such as `ubumper-20261218.log`, kept for 14 days, with a new file started if a day's log reaches 10 MB. It records Information and above: startup, background checks, installs, project moves, removed editors and anything that failed, including crashes. Attach it when you report a problem.
+
 | Environment variable | Effect |
 |---|---|
-| `UBUMPER_DATA_DIR` | A full path to use instead of the folder above, for settings, update state and the single-instance lock. Use it for manual testing so your real settings and skipped versions are never touched. A relative path is ignored. |
+| `UBUMPER_DATA_DIR` | A full path to use instead of the folder above, for settings, update state, logs and the single-instance lock. Use it for manual testing so your real settings and skipped versions are never touched. A relative path is ignored. |
 
 ## Finding the Unity CLI
 
@@ -124,7 +126,7 @@ U-Bumper drives the Unity CLI (`unity`, version 1.3 or later) rather than reimpl
 | install a patch (modules carried over, old editor kept) | `unity editors upgrade <installed version> --yes --format ndjson`, with `--accept-eula` only after you accept the licence terms |
 | install a patch of a line with no editor installed | `unity install <version> --yes --format ndjson` |
 | see which projects are open | `unity editors running` |
-| remove an editor no project uses | `unity uninstall <version> --yes` |
+| remove an editor no project uses | `unity uninstall <version> --yes`; on Windows, run again as administrator (a UAC prompt) when the CLI reports `UNINSTALL_ELEVATION_NEEDS_TERMINAL` |
 | move a project, **Full** | `unity run <project> --editor-version <version>` (batch mode; returns when the editor quits) |
 | move a project, **Quick** | no command: U-Bumper rewrites `ProjectSettings/ProjectVersion.txt` itself |
 
