@@ -306,6 +306,32 @@ public sealed class SettingsViewModelTests
     }
 
     [Fact]
+    public async Task LoadAsync_AllowsChangingStartAtLogin_WhenTheDataFolderIsNotOverridden()
+    {
+        // Act
+        SettingsViewModel settings = await _mocks.CreateLoadedAsync();
+
+        // Assert
+        Assert.False(settings.IsDataFolderOverridden);
+        Assert.True(settings.CanChangeStartAtLogin);
+    }
+
+    [Fact]
+    public async Task LoadAsync_LocksStartAtLoginWithANote_WhenTheDataFolderIsOverridden()
+    {
+        // Arrange
+        _mocks.DataFolderMock.Setup(dataFolder => dataFolder.IsOverridden).Returns(true);
+
+        // Act
+        SettingsViewModel settings = await _mocks.CreateLoadedAsync();
+
+        // Assert
+        Assert.True(settings.IsDataFolderOverridden);
+        Assert.False(settings.CanChangeStartAtLogin);
+        Assert.Contains("UBUMPER_DATA_DIR", settings.StartAtLoginNote, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task LoadAsync_ShowsTheAboutDetails_WhenLoaded()
     {
         // Act

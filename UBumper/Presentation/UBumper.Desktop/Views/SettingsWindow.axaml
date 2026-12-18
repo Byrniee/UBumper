@@ -121,7 +121,7 @@
         <Border Classes="card">
           <StackPanel Spacing="10">
             <TextBlock Classes="section" Text="System" />
-            <CheckBox IsChecked="{Binding StartAtLogin}" IsEnabled="{Binding IsLoaded}" Content="Start U-Bumper when I log in" />
+            <CheckBox IsChecked="{Binding StartAtLogin}" IsEnabled="{Binding CanChangeStartAtLogin}" Content="Start U-Bumper when I log in" />
             <TextBlock Classes="note" Text="{Binding StartAtLoginNote}" />
           </StackPanel>
         </Border>

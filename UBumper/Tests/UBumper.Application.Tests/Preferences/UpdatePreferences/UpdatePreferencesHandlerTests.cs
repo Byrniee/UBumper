@@ -15,6 +15,7 @@ public sealed class UpdatePreferencesHandlerTests
     private readonly Mock<IPreferencesStore> _store = new();
     private readonly Mock<IUpdateScheduleNotifier> _scheduleNotifier = new();
     private readonly FakeStartAtLoginEntry _entry = new();
+    private readonly FakeDataFolder _dataFolder = new();
     private UserPreferences _stored = UserPreferences.Default;
     private UserPreferences? _saved;
 
@@ -261,6 +262,6 @@ public sealed class UpdatePreferencesHandlerTests
 
     private UpdatePreferencesHandler CreateHandler()
     {
-        return new UpdatePreferencesHandler(new UpdatePreferencesValidator(), _store.Object, new StartAtLoginApplier(_entry), _scheduleNotifier.Object);
+        return new UpdatePreferencesHandler(new UpdatePreferencesValidator(), _store.Object, new StartAtLoginApplier(_entry, _dataFolder), _scheduleNotifier.Object);
     }
 }

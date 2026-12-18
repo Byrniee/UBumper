@@ -16,7 +16,7 @@ dotnet test --solution UBumper/UBumper.slnx
 dotnet run --project UBumper/Presentation/UBumper.Desktop
 ```
 
-To try it without touching your real settings and update state, point it at a scratch folder first:
+To try it without touching your real settings, update state or start-at-login entry, point it at a scratch folder first (start at login is left alone and disabled in Settings while the override is set):
 
 ```powershell
 $env:UBUMPER_DATA_DIR = "$env:TEMP\ubumper-test"; dotnet run --project UBumper/Presentation/UBumper.Desktop

@@ -62,6 +62,7 @@ internal sealed partial class SettingsViewModel : ObservableObject
     /// <param name="urlLauncher">Opens the GitHub pages.</param>
     /// <param name="folderLauncher">Opens the data folder.</param>
     /// <param name="dataFolderPath">The data folder's path.</param>
+    /// <param name="isDataFolderOverridden">Whether the data folder is overridden for a manual test run.</param>
     /// <param name="appVersion">U-Bumper's version.</param>
     /// <param name="timeProvider">Gives the local time zone for snooze times.</param>
     /// <param name="appearance">Previews and applies the theme and accent colour.</param>
@@ -71,6 +72,7 @@ internal sealed partial class SettingsViewModel : ObservableObject
         IUrlLauncher urlLauncher,
         IFolderLauncher folderLauncher,
         string dataFolderPath,
+        bool isDataFolderOverridden,
         string appVersion,
         TimeProvider timeProvider,
         IAppearance appearance,
@@ -88,6 +90,7 @@ internal sealed partial class SettingsViewModel : ObservableObject
         }
 
         DataFolderPath = dataFolderPath;
+        IsDataFolderOverridden = isDataFolderOverridden;
         AppVersion = appVersion;
         foreach (TimeSpan interval in PresetPollIntervals)
         {
@@ -131,13 +134,36 @@ internal sealed partial class SettingsViewModel : ObservableObject
     public string DataFolderPath { get; }
 
     /// <summary>
-    /// Gets what turning on start at login does on this operating system.
+    /// Gets a value indicating whether the data folder is overridden with <c>UBUMPER_DATA_DIR</c>, as in a manual
+    /// test run. Start at login then belongs to the installed copy and cannot be changed here.
     /// </summary>
-    public string StartAtLoginNote => OperatingSystem.IsWindows()
-        ? "Adds U-Bumper to your startup apps (the Run key of your Windows user)."
-        : OperatingSystem.IsMacOS()
-            ? "Adds a LaunchAgent to ~/Library/LaunchAgents. It takes effect from your next login."
-            : "Adds ubumper.desktop to your autostart folder (~/.config/autostart).";
+    public bool IsDataFolderOverridden { get; }
+
+    /// <summary>
+    /// Gets a value indicating whether the start-at-login box can be changed: the settings are loaded and the data
+    /// folder is not overridden.
+    /// </summary>
+    public bool CanChangeStartAtLogin => IsLoaded && !IsDataFolderOverridden;
+
+    /// <summary>
+    /// Gets what turning on start at login does on this operating system, or why it cannot be changed.
+    /// </summary>
+    public string StartAtLoginNote
+    {
+        get
+        {
+            if (IsDataFolderOverridden)
+            {
+                return "Unavailable while UBUMPER_DATA_DIR overrides the data folder, so a test run never changes the installed copy's start-at-login entry.";
+            }
+
+            return OperatingSystem.IsWindows()
+                ? "Adds U-Bumper to your startup apps (the Run key of your Windows user)."
+                : OperatingSystem.IsMacOS()
+                    ? "Adds a LaunchAgent to ~/Library/LaunchAgents. It takes effect from your next login."
+                    : "Adds ubumper.desktop to your autostart folder (~/.config/autostart).";
+        }
+    }
 
     /// <summary>
     /// Gets or sets how often to check.
@@ -262,6 +288,7 @@ internal sealed partial class SettingsViewModel : ObservableObject
     /// </summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    [NotifyPropertyChangedFor(nameof(CanChangeStartAtLogin))]
     public partial bool IsLoaded { get; private set; }
 
     /// <summary>

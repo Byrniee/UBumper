@@ -1,27 +1,37 @@
+using UBumper.Abstractions.Platform;
 using UBumper.Domain.Results;
 using UBumper.Domain.Startup;
 
 namespace UBumper.Application.Startup;
 
 /// <summary>
-/// Makes the start-at-login entry match a setting, touching it only when it does not already match.
+/// Makes the start-at-login entry match a setting, touching it only when it does not already match. While the data
+/// folder is overridden (a manual test run) the entry is never touched, because it belongs to the installed copy.
 /// </summary>
 internal sealed class StartAtLoginApplier : IStartAtLoginApplier
 {
     private readonly IStartAtLoginEntry _entry;
+    private readonly IDataFolder _dataFolder;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="StartAtLoginApplier"/> class.
     /// </summary>
     /// <param name="entry">The operating system's entry.</param>
-    public StartAtLoginApplier(IStartAtLoginEntry entry)
+    /// <param name="dataFolder">The data folder, which says whether this is a manual test run.</param>
+    public StartAtLoginApplier(IStartAtLoginEntry entry, IDataFolder dataFolder)
     {
         _entry = entry;
+        _dataFolder = dataFolder;
     }
 
     /// <inheritdoc />
     public async Task<OperationResult<bool>> ApplyAsync(bool enabled, CancellationToken cancellationToken)
     {
+        if (_dataFolder.IsOverridden)
+        {
+            return OperationResult<bool>.Success(false);
+        }
+
         OperationResult<StartAtLoginEntryState> state = await _entry.GetStateAsync(cancellationToken).ConfigureAwait(false);
         if (!state.IsSuccess)
         {

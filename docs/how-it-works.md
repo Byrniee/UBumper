@@ -108,7 +108,7 @@ U-Bumper writes a log to the `logs` folder inside that folder (**Open data folde
 
 | Environment variable | Effect |
 |---|---|
-| `UBUMPER_DATA_DIR` | A full path to use instead of the folder above, for settings, update state, logs and the single-instance lock. Use it for manual testing so your real settings and skipped versions are never touched. A relative path is ignored. |
+| `UBUMPER_DATA_DIR` | A full path to use instead of the folder above, for settings, update state, logs and the single-instance lock. Use it for manual testing so your real settings and skipped versions are never touched. While it is set, U-Bumper also leaves the start-at-login entry (Run key, LaunchAgent or autostart file) alone: it does not sync it at startup, and the Settings box for it is disabled. A relative path is ignored. |
 
 ## Finding the Unity CLI
 

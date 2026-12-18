@@ -123,6 +123,7 @@ internal sealed class SettingsMocks
     {
         Mock<IDataFolder> folder = new();
         folder.Setup(dataFolder => dataFolder.Path).Returns(DataFolder);
+        folder.Setup(dataFolder => dataFolder.IsOverridden).Returns(false);
         return folder;
     }
 }

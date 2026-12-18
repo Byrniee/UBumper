@@ -80,6 +80,32 @@ public sealed class AppDataDirectoryTests
         Assert.Equal(Path.Combine(RoamingAppData, "UBumper"), path);
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("relative/data")]
+    public void IsOverrideActive_ReturnsFalse_WhenUBumperDataDirIsMissingEmptyOrRelative(string? overridePath)
+    {
+        // Act
+        bool active = AppDataDirectory.IsOverrideActive(Environment(ConfigHome, overridePath));
+
+        // Assert
+        Assert.False(active);
+    }
+
+    [Fact]
+    public void IsOverrideActive_ReturnsTrue_WhenUBumperDataDirIsAFullPath()
+    {
+        // Arrange
+        string overridePath = Path.Combine(Path.GetTempPath(), "ubumper-manual-test");
+
+        // Act
+        bool active = AppDataDirectory.IsOverrideActive(Environment(ConfigHome, overridePath));
+
+        // Assert
+        Assert.True(active);
+    }
+
     private static Func<string, string?> Environment(string? configHome, string? dataDirectory = null)
     {
         return name => name switch

@@ -29,14 +29,19 @@ internal sealed class AppDataDirectory : IAppDataDirectory, IDataFolder
     /// Initializes a new instance of the <see cref="AppDataDirectory"/> class.
     /// </summary>
     /// <param name="path">The full path of the folder.</param>
-    public AppDataDirectory(string path)
+    /// <param name="isOverridden">Whether the path came from <see cref="OverrideVariable"/>.</param>
+    public AppDataDirectory(string path, bool isOverridden = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         Path = path;
+        IsOverridden = isOverridden;
     }
 
     /// <inheritdoc />
     public string Path { get; }
+
+    /// <inheritdoc />
+    public bool IsOverridden { get; }
 
     /// <summary>
     /// Creates the folder for the current user on the current operating system.
@@ -47,11 +52,24 @@ internal sealed class AppDataDirectory : IAppDataDirectory, IDataFolder
         HostPlatform platform = OperatingSystem.IsWindows()
             ? HostPlatform.Windows
             : OperatingSystem.IsMacOS() ? HostPlatform.MacOS : HostPlatform.Linux;
-        return new AppDataDirectory(Resolve(
-            platform,
-            Environment.GetEnvironmentVariable,
-            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData)));
+        return new AppDataDirectory(
+            Resolve(
+                platform,
+                Environment.GetEnvironmentVariable,
+                Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData)),
+            IsOverrideActive(Environment.GetEnvironmentVariable));
+    }
+
+    /// <summary>
+    /// Works out whether <see cref="OverrideVariable"/> picks the folder: it holds a full path.
+    /// </summary>
+    /// <param name="getEnvironmentVariable">Reads an environment variable.</param>
+    /// <returns><see langword="true"/> when the override is in effect.</returns>
+    internal static bool IsOverrideActive(Func<string, string?> getEnvironmentVariable)
+    {
+        string? overridePath = getEnvironmentVariable(OverrideVariable);
+        return !string.IsNullOrWhiteSpace(overridePath) && System.IO.Path.IsPathFullyQualified(overridePath);
     }
 
     /// <summary>
@@ -68,10 +86,9 @@ internal sealed class AppDataDirectory : IAppDataDirectory, IDataFolder
         string homeDirectory,
         string roamingAppData)
     {
-        string? overridePath = getEnvironmentVariable(OverrideVariable);
-        if (!string.IsNullOrWhiteSpace(overridePath) && System.IO.Path.IsPathFullyQualified(overridePath))
+        if (IsOverrideActive(getEnvironmentVariable))
         {
-            return System.IO.Path.GetFullPath(overridePath);
+            return System.IO.Path.GetFullPath(getEnvironmentVariable(OverrideVariable)!);
         }
 
         switch (platform)

@@ -8,6 +8,7 @@ namespace UBumper.Application.Tests.Startup;
 public sealed class StartAtLoginApplierTests
 {
     private readonly FakeStartAtLoginEntry _entry = new();
+    private readonly FakeDataFolder _dataFolder = new();
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -18,7 +19,7 @@ public sealed class StartAtLoginApplierTests
     {
         // Arrange
         _entry.State = state;
-        StartAtLoginApplier applier = new(_entry);
+        StartAtLoginApplier applier = new(_entry, _dataFolder);
 
         // Act
         OperationResult<bool> result = await applier.ApplyAsync(true, Token);
@@ -35,7 +36,7 @@ public sealed class StartAtLoginApplierTests
     {
         // Arrange
         _entry.State = StartAtLoginEntryState.Current;
-        StartAtLoginApplier applier = new(_entry);
+        StartAtLoginApplier applier = new(_entry, _dataFolder);
 
         // Act
         OperationResult<bool> result = await applier.ApplyAsync(true, Token);
@@ -53,7 +54,7 @@ public sealed class StartAtLoginApplierTests
     {
         // Arrange
         _entry.State = state;
-        StartAtLoginApplier applier = new(_entry);
+        StartAtLoginApplier applier = new(_entry, _dataFolder);
 
         // Act
         OperationResult<bool> result = await applier.ApplyAsync(false, Token);
@@ -69,7 +70,7 @@ public sealed class StartAtLoginApplierTests
     public async Task ApplyAsync_LeavesTheEntryAlone_WhenTurningOffAndThereIsNone()
     {
         // Arrange
-        StartAtLoginApplier applier = new(_entry);
+        StartAtLoginApplier applier = new(_entry, _dataFolder);
 
         // Act
         OperationResult<bool> result = await applier.ApplyAsync(false, Token);
@@ -85,7 +86,7 @@ public sealed class StartAtLoginApplierTests
     {
         // Arrange
         _entry.WriteError = new OperationError(ErrorKind.Failed, "Access is denied.");
-        StartAtLoginApplier applier = new(_entry);
+        StartAtLoginApplier applier = new(_entry, _dataFolder);
 
         // Act
         OperationResult<bool> result = await applier.ApplyAsync(true, Token);
@@ -101,7 +102,7 @@ public sealed class StartAtLoginApplierTests
         // Arrange
         _entry.State = StartAtLoginEntryState.Current;
         _entry.RemoveError = new OperationError(ErrorKind.Failed, "Access is denied.");
-        StartAtLoginApplier applier = new(_entry);
+        StartAtLoginApplier applier = new(_entry, _dataFolder);
 
         // Act
         OperationResult<bool> result = await applier.ApplyAsync(false, Token);
@@ -116,7 +117,7 @@ public sealed class StartAtLoginApplierTests
     {
         // Arrange
         _entry.ReadError = new OperationError(ErrorKind.Failed, "broken");
-        StartAtLoginApplier applier = new(_entry);
+        StartAtLoginApplier applier = new(_entry, _dataFolder);
 
         // Act
         OperationResult<bool> result = await applier.ApplyAsync(true, Token);
@@ -125,5 +126,25 @@ public sealed class StartAtLoginApplierTests
         Assert.False(result.IsSuccess);
         Assert.Equal("Could not read the start-at-login entry: broken", result.Error.Message);
         Assert.Equal(0, _entry.Writes);
+    }
+
+    [Theory]
+    [InlineData(true, StartAtLoginEntryState.Stale)]
+    [InlineData(false, StartAtLoginEntryState.Current)]
+    public async Task ApplyAsync_LeavesTheEntryAlone_WhenTheDataFolderIsOverridden(bool enabled, StartAtLoginEntryState state)
+    {
+        // Arrange
+        _entry.State = state;
+        _dataFolder.IsOverridden = true;
+        StartAtLoginApplier applier = new(_entry, _dataFolder);
+
+        // Act
+        OperationResult<bool> result = await applier.ApplyAsync(enabled, Token);
+
+        // Assert
+        Assert.True(result.IsSuccess);
+        Assert.False(result.Value);
+        Assert.Equal(0, _entry.Writes + _entry.Removes);
+        Assert.Equal(state, _entry.State);
     }
 }

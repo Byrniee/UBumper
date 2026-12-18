@@ -69,7 +69,7 @@ internal sealed class SettingsViewModelFactory : ISettingsViewModelFactory
     /// <inheritdoc />
     public SettingsViewModel Create()
     {
-        return new SettingsViewModel(_handlers, _urlLauncher, _folderLauncher, _dataFolder.Path, ReadAppVersion(), _timeProvider, _appearance, _checkTrigger);
+        return new SettingsViewModel(_handlers, _urlLauncher, _folderLauncher, _dataFolder.Path, _dataFolder.IsOverridden, ReadAppVersion(), _timeProvider, _appearance, _checkTrigger);
     }
 
     /// <summary>

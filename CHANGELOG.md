@@ -18,6 +18,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   to delete, and the Unity CLI refuses to ask for them in a non-interactive run. U-Bumper now asks Windows (a UAC
   prompt) and runs the uninstall as administrator. If you decline, or on macOS and Linux, the summary says the editor
   needs administrator rights and keeps it ([#4](https://github.com/Byrniee/UBumper/issues/4)).
+- A run with `UBUMPER_DATA_DIR` set (a manual test) removed the installed copy's start-at-login entry, because the
+  test folder's default settings have start at login off. While the override is set, U-Bumper no longer syncs the
+  entry at startup, and the start-at-login box in Settings is disabled with a note saying why.
 
 ## [1.1.0] - 2026-12-14
 

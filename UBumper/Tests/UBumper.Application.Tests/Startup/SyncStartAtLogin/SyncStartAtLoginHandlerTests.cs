@@ -13,6 +13,7 @@ public sealed class SyncStartAtLoginHandlerTests
 {
     private readonly Mock<IPreferencesStore> _store = new();
     private readonly FakeStartAtLoginEntry _entry = new();
+    private readonly FakeDataFolder _dataFolder = new();
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -97,6 +98,24 @@ public sealed class SyncStartAtLoginHandlerTests
         Assert.Equal(0, _entry.Writes + _entry.Removes);
     }
 
+    [Fact]
+    public async Task HandleAsync_LeavesTheEntryAlone_WhenTheDataFolderIsOverridden()
+    {
+        // Arrange
+        GivenStartAtLogin(false);
+        _entry.State = StartAtLoginEntryState.Current;
+        _dataFolder.IsOverridden = true;
+
+        // Act
+        OperationResult<SyncStartAtLoginResponse> result = await CreateHandler().HandleAsync(new SyncStartAtLoginRequest(), Token);
+
+        // Assert
+        Assert.True(result.IsSuccess);
+        Assert.False(result.Value.Changed);
+        Assert.Equal(0, _entry.Removes);
+        Assert.Equal(StartAtLoginEntryState.Current, _entry.State);
+    }
+
     private void GivenStartAtLogin(bool enabled)
     {
         _store
@@ -106,6 +125,6 @@ public sealed class SyncStartAtLoginHandlerTests
 
     private SyncStartAtLoginHandler CreateHandler()
     {
-        return new SyncStartAtLoginHandler(new SyncStartAtLoginValidator(), _store.Object, new StartAtLoginApplier(_entry));
+        return new SyncStartAtLoginHandler(new SyncStartAtLoginValidator(), _store.Object, new StartAtLoginApplier(_entry, _dataFolder));
     }
 }
